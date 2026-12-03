@@ -9,7 +9,7 @@
   <!-- 主入口说明：根目录 index.html 是整合平台外壳，homepage/dist 只是被嵌入的首页子页面 -->
 
   <!-- 本地样式和地图/后端 SDK：style.css?v=20261104-interviews 控制平台整体布局，OpenLayers 用于 2D 地图，Supabase 用于登录和数据存储 -->
-  <link rel="stylesheet" href="style.css?v=20261203-workspace" />
+  <link rel="stylesheet" href="style.css?v=20261203-settings-polish" />
   <link rel="stylesheet" href="3D_scenes_edit/style.css?v=20261105-curated" />
   <link rel="stylesheet" href="assets/vendor/openlayers-10.8.0/ol.css" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -102,14 +102,13 @@
             <div id="surveyReviewPanelRoot" class="survey-review-panel-root" hidden></div>
           </div>
 
-          <!-- 项目设置抽屉：承载空间、图层、问题、工具与导出等全局能力 -->
+          <!-- 项目设置抽屉：承载画质、图层、空间工具和讨论 -->
           <aside id="projectSettingsDrawer" class="project-settings-drawer" aria-hidden="true" aria-label="图层与项目设置">
             <header>
               <h2>图层与项目设置</h2>
               <button id="projectSettingsCloseBtn" type="button" title="关闭设置">×</button>
             </header>
             <div class="project-settings-body">
-              <div id="spaceList" class="space-list-panel active"></div>
               <section class="menu-tree-section is-expandable settings-extra-section" data-settings-group="quality">
                 <button type="button" class="menu-l1-header" data-settings-section="quality" aria-controls="settings-quality" aria-expanded="false">
                   <span class="toggle-triangle" aria-hidden="true">▶</span><span class="menu-l1-title">三维画质</span>
@@ -126,6 +125,7 @@
                   </div>
                 </div>
               </section>
+              <div id="spaceList" class="space-list-panel active"></div>
               <section class="menu-tree-section is-expandable settings-extra-section" data-settings-group="baseline" hidden>
                 <button type="button" class="menu-l1-header" data-settings-section="baseline" aria-controls="settings-baseline" aria-expanded="false">
                   <span class="toggle-triangle" aria-hidden="true">▶</span><span class="menu-l1-title">小组方案基线</span>
@@ -152,7 +152,7 @@
               <iframe
                 id="homeLandingFrame"
                 class="home-landing-frame"
-                src="./homepage/dist/index.html?v=20261203-case-cloud-map"
+                src="./homepage/dist/index.html?v=20261203-settings-polish"
                 title="村庄规划互动平台首页"
                 data-entry-role="embedded-homepage-build"
                 data-source-entry="homepage/index.html"
@@ -237,12 +237,6 @@
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M3 7l14-4 4 14-14 4z"></path>
               <path d="M7 8l2 2M10 7l2 2M13 6l2 2M6 11l2 2M5 14l2 2"></path>
-            </svg>
-          </button>
-          <button id="reality3dToggleBtn" class="map-recenter-btn map-reality-toggle-btn" type="button" aria-label="显示实景模型" title="显示实景模型" aria-pressed="true">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M3 6h18v12H3z"></path>
-              <path d="m6 15 3-3 2 2 3-4 4 5"></path>
             </svg>
           </button>
           <!-- 3D 重置视角按钮：将相机飞回村庄默认观察位置 -->
@@ -360,7 +354,7 @@
   <script defer src="community-tasks.js"></script>
   <script defer src="features/ui/contour-utils.js?v=20260810-contour-fix"></script>
   <script defer src="features/ui/map-style.js?v=20261203-contours"></script>
-  <script defer src="features/ui/space-panel.js?v=20261203-settings"></script>
+  <script defer src="features/ui/space-panel.js?v=20261203-settings-polish"></script>
   <script defer src="features/ui/space-panel-events.js?v=20261203-settings"></script>
   <script defer src="features/ui/view-switcher.js?v=20261007-wait-chain2"></script>
   <script defer src="features/ui/surface-intent-controller.js?v=20260921-home-intent-lock"></script>
@@ -406,7 +400,6 @@
   <script defer src="features/sync/supabase-sync-manager.js"></script>
   <script defer src="features/map-editing/geometry-editor.js?v=20261108-survey-object-code"></script>
   <script defer src="features/map-editing/survey-review-overlay.js?v=20260908-survey-status"></script>
-  <script defer src="features/mc/mc-bridge.js"></script>
   <script defer src="features/map-editing/map-hover-handler.js?v=20261029-2d-performance"></script>
   <script defer src="features/map-editing/map-hit-policy.js?v=20260810-platform-fix"></script>
   <script defer src="features/map-editing/map-click-handler.js?v=20261108-survey-lock-code"></script>
@@ -448,7 +441,7 @@
   <script defer src="features/data/platform-services.js"></script>
   <script defer src="features/object-collaboration/object-interviews.js?v=20261104-interviews"></script>
   <script defer src="features/data/village-basemap-tiles.js?v=20261125-v2"></script>
-  <script defer src="app.js?v=20261203-workspace"></script>
+  <script defer src="app.js?v=20261203-settings-polish"></script>
   <!-- 自定义确认弹窗模板：替代浏览器原生 confirm，由 JS 控制显示和按钮回调 -->
   <div id="customConfirmModal" class="custom-modal-overlay is-hidden">
     <div class="custom-modal">

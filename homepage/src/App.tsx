@@ -978,22 +978,13 @@ function App() {
               让规划更直观，让参与更便捷，让乡村更美好。
             </p>
 
-            {/* CTA Buttons */}
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+            <div className="flex justify-center">
               <Button 
                 size="lg"
                 className="home-hero-action-btn home-hero-primary-btn w-full sm:w-auto gap-3 text-lg px-8 py-6 rounded-xl font-semibold"
                 onClick={requestEnterPlatform}
               >
                 进入互动平台
-                <ArrowRight className="w-5 h-5" />
-              </Button>
-              <Button 
-                size="lg"
-                className="home-hero-action-btn home-hero-secondary-btn home-hero-secondary-compact w-full sm:w-auto gap-3 text-lg px-8 py-6 rounded-xl font-semibold"
-                onClick={() => scrollToSection('platform-guide')}
-              >
-                了解更多
                 <ArrowRight className="w-5 h-5" />
               </Button>
             </div>

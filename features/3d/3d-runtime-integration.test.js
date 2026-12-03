@@ -57,7 +57,9 @@ test('3D view exposes the configured reality-model inset and its accessible cont
   assert.match(html, /id="reality3dTerrainBtn"[^>]*aria-label="切换实景地形"/);
   assert.match(html, /id="reality3dCloseBtn"[^>]*aria-label="收起实景对照"/);
   assert.match(html, /id="reality3dReopenBtn"[^>]*aria-controls="reality3dPanel"/);
-  assert.match(html, /id="reality3dToggleBtn"[^>]*aria-label="显示实景模型"/);
+  assert.doesNotMatch(html, /id="reality3dToggleBtn"/);
+  assert.match(css, /#plan2dView\.content-view\.active ~ #projectSettingsBtn\s*\{/);
+  assert.doesNotMatch(css, /#model3dView[^}\n]*#projectSettingsBtn/);
   assert.match(css, /\.reality-3d-panel\s*\{/);
   assert.match(css, /\.reality-3d-panel\.is-fullscreen/);
   assert.match(css, /\.reality-3d-panel\.is-expanded/);

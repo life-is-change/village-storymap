@@ -132,7 +132,6 @@ const surveyReviewPanelRoot = document.getElementById("surveyReviewPanelRoot");
 const workspaceContextBar = document.getElementById("workspaceContextBar");
 const sceneStudioMount = document.getElementById("sceneStudioMount");
 const projectSettingsBtn = document.getElementById("projectSettingsBtn");
-const projectSettingsUnread = document.getElementById("projectSettingsUnread");
 const projectSettingsDrawer = document.getElementById("projectSettingsDrawer");
 const projectSettingsCloseBtn = document.getElementById("projectSettingsCloseBtn");
 const groupBaselinePanelMount = document.getElementById("groupBaselinePanelMount");
@@ -298,6 +297,7 @@ let isRightPanelCollapsed = false;
 let isCourseTaskSidebarExpanded = true;
 let isProjectSettingsOpen = false;
 let projectSettingsSection = "";
+let discussionUnreadCount = 0;
 let discussionScope = "";
 let discussionRequest = 0;
 let pendingDiscussionMessage = null;
@@ -1222,36 +1222,6 @@ function applyHomepageVisualTweaks(frameDoc) {
     frameDoc.head?.appendChild(styleEl);
   }
   styleEl.textContent = `
-    [data-home-more-btn='1'] {
-      display: inline-flex !important;
-      align-items: center !important;
-      justify-content: center !important;
-      gap: 0.75rem !important;
-      min-width: 10rem !important;
-      padding-left: 1.5rem !important;
-      padding-right: 1.5rem !important;
-      border-radius: 0.75rem !important;
-      background: #ffffff !important;
-      border: 1px solid rgba(255, 255, 255, 0.96) !important;
-      color: #6b7280 !important;
-      font-size: 1.125rem !important;
-      font-weight: 600 !important;
-      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1) !important;
-      transition: background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease !important;
-      animation: none !important;
-    }
-    [data-home-more-btn='1'] * {
-      color: currentColor !important;
-    }
-    [data-home-more-btn='1']:hover {
-      background: #f3f4f6 !important;
-      color: #374151 !important;
-      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25) !important;
-      transform: translateY(-1px) !important;
-    }
-    [data-home-more-btn='1']:hover * {
-      color: currentColor !important;
-    }
     [data-home-nav-list='1'] {
       position: absolute !important;
       left: 50% !important;
@@ -1423,9 +1393,6 @@ function applyHomepageVisualTweaks(frameDoc) {
   const bridgeDisplayName = String(currentAuthUser?.name || "").trim();
   allButtons.forEach((btn) => {
     const label = normalizeBridgeButtonLabel(btn.textContent);
-    if (label.includes("了解更多")) {
-      btn.setAttribute("data-home-more-btn", "1");
-    }
     if (
       ["村庄现状", "教学目的", "现状问题", "区位与环境"].includes(label) &&
       btn.parentElement?.classList.contains("md:flex")
@@ -4495,29 +4462,6 @@ function buildGeometryEditorDeps() {
   };
 }
 
-function getMcBridgeModule() {
-  if (!window.McBridgeModule) {
-    throw new Error("mc-bridge.js 未加载，请检查 index.html 脚本顺序。");
-  }
-  return window.McBridgeModule;
-}
-
-function buildMcBridgeDeps() {
-  return {
-    getContext: () => ({teachingProjectId:activeVillageContext?.teachingProjectId,villageId:activeVillageContext?.villageId,spaceId:getCurrentSpace()?.actualSpaceId||currentSpaceId}),
-    MC_SYNC_CONFIG_TABLE,
-    MC_BUILDING_STATE_TABLE,
-    MC_VILLAGE_ID,
-    services: window.VillageBusinessServices,
-    getSupabaseClient: () => supabaseClient,
-    getCurrentSpaceId: () => currentSpaceId || BASE_SPACE_ID,
-    listBuildingFeaturesFromDb,
-    invalidateBuildingDbCache,
-    getSpaceList: () => spaceList,
-    alert: (message) => alert(message)
-  };
-}
-
 function getMapClickHandlerModule() {
   if (!window.MapClickHandlerModule) {
     throw new Error("map-click-handler.js 未加载，请检查 index.html 脚本顺序。");
@@ -4737,6 +4681,7 @@ function getLayerIconSvg(layerKey) {
 
 function renderSpaceList() {
   const result = getSpacePanelModule().renderSpaceList(buildSpacePanelDeps());
+  renderDiscussionUnread(discussionUnreadCount);
   updateWorkspaceContextBar();
   void refreshGroupBaselinePanel();
   if (isProjectSettingsOpen && projectSettingsSection === "community") void refreshCommunityMessageBoard();
@@ -5272,42 +5217,6 @@ async function listOpenSpaceFeaturesFromDbCached(spaceId, options = {}) {
   if (isGroupPlanSpaceId(spaceId)) return listResolvedGroupPlanLayer(spaceId, "openSpace", options);
   return getFeatureDbModule().listOpenSpaceFeaturesFromDbCached(buildFeatureDbDeps(), spaceId, options);
 }
-const MC_SYNC_CONFIG_TABLE = "mc_sync_config";
-const MC_BUILDING_STATE_TABLE = "mc_building_state";
-const MC_VILLAGE_ID = "village_demo_01";
-
-function getPolygonOuterRing(geom) {
-  return getMcBridgeModule().getPolygonOuterRing(geom);
-}
-
-function lonLatToMcXZ(lon, lat, config) {
-  return getMcBridgeModule().lonLatToMcXZ(lon, lat, config);
-}
-
-function polygonRingToMcFootprintBlocks(ring, config) {
-  return getMcBridgeModule().polygonRingToMcFootprintBlocks(ring, config);
-}
-
-function isPointInPolygon2D(point, polygon) {
-  return getMcBridgeModule().isPointInPolygon2D(point, polygon);
-}
-
-function inferHeightBlocksFromProps(props = {}) {
-  return getMcBridgeModule().inferHeightBlocksFromProps(props);
-}
-
-async function loadMcSyncConfig(villageId = MC_VILLAGE_ID) {
-  return getMcBridgeModule().loadMcSyncConfig(buildMcBridgeDeps(), villageId);
-}
-
-async function exportCurrentSpaceBuildingsToMc() {
-  return getMcBridgeModule().exportCurrentSpaceBuildingsToMc(buildMcBridgeDeps());
-}
-
-function bindMcExportButton() {
-  return getMcBridgeModule().bindMcExportButton(buildMcBridgeDeps());
-}
-
 async function upsertBuildingFeatureToDb({
   spaceId,
   objectCode,
@@ -5917,10 +5826,21 @@ function getDiscussionScope() {
 }
 
 function renderDiscussionUnread(count) {
-  if (!projectSettingsUnread || !projectSettingsBtn) return;
-  projectSettingsUnread.hidden = count === 0;
-  projectSettingsUnread.textContent = count > 99 ? "99+" : count || "";
-  projectSettingsBtn.setAttribute("aria-label", count ? `图层与项目设置，${count} 条未读留言` : "图层与项目设置");
+  discussionUnreadCount = count;
+  const label = count ? `，${count} 条未读留言` : "";
+  const text = count > 99 ? "99+" : count || "";
+  const targets = [
+    ["projectSettingsUnread", projectSettingsBtn, "图层与项目设置"],
+    ["communitySettingsUnread", projectSettingsDrawer?.querySelector('[data-settings-section="community"]'), "问题与留言"]
+  ];
+  for (const [badgeId, button, name] of targets) {
+    const badge = document.getElementById(badgeId);
+    if (badge) {
+      badge.hidden = count === 0;
+      badge.textContent = text;
+    }
+    button?.setAttribute("aria-label", name + label);
+  }
 }
 
 function updateDiscussionUnread(rows, replies, scope, markRead = false) {
@@ -7217,6 +7137,7 @@ function switchMainView(viewKey) {
     plan2dView.classList.add("active");
     mainLayout.classList.add("mode-map");
   } else if (viewKey === "model3d") {
+    setProjectSettingsOpen(false);
     model3dView.classList.add("active");
     mainLayout.classList.add("mode-map");
   }
@@ -8948,7 +8869,6 @@ async function init() {
     `;
   }
 
-  bindMcExportButton();
   bindMeasureButtons();
   bindRecenterButton();
   initRealtimeSubscriptions();

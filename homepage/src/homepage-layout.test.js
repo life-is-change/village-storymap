@@ -23,6 +23,11 @@ test("desktop homepage navigation is centered between equal outer tracks", () =>
   assert.match(css, /grid-template-columns:\s*minmax\(0,\s*1fr\)\s+auto\s+minmax\(0,\s*1fr\)/);
 });
 
+test("the hero retains only the main platform entry action", () => {
+  assert.match(source, />\s*进入互动平台/);
+  assert.doesNotMatch(source, /了解更多/);
+});
+
 test("practice provides the authenticated entry without homepage village previews", () => {
   const practice = source.split('id="practice"')[1]?.split("</section>")[0];
   assert.match(practice, /onClick=\{requestEnterPlatform\}/);

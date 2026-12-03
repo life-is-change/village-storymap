@@ -17,6 +17,7 @@
                 aria-controls="settings-${key}" aria-expanded="${expanded}">
           <span class="toggle-triangle ${expanded ? "expanded" : ""}" aria-hidden="true">▶</span>
           <span class="menu-l1-title">${title}</span>
+          ${key === "community" ? '<span id="communitySettingsUnread" class="settings-unread-badge" aria-hidden="true" hidden></span>' : ""}
         </button>
         <div id="settings-${key}" class="menu-l1-body ${expanded ? "is-expanded" : ""}" data-collapsible-body ${expanded ? "" : "inert"}>
           <div class="menu-indent">${body}</div>
@@ -274,9 +275,6 @@
             `}
             <div id="versionManagerStatus" class="version-manager-status">展开后加载版本记录</div>
           `, { section, className: "version-manager-section" })}
-          ${renderSection("export", "导出",
-            '<button id="exportToMcBtn" class="mc-export-btn toolbox-btn space-export-mc-btn" type="button">导出当前空间到MC</button>',
-            { section })}
         </div>
       `;
 
