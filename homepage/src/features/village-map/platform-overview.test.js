@@ -8,7 +8,11 @@ test('homepage shows real account count and area, and counts one plan per publis
  assert.equal(overviewStats({registeredUsers:0,villageCount:4,areaSquareMeters:0,measuredVillages:0})[3].value,'待核算');
 });
 test('case studies use three distinct HTTPS source pages',()=>{
- assert.equal(CASE_STUDIES.length,3);
- assert.equal(new Set(CASE_STUDIES.map(c=>c.url)).size,3);
+ assert.equal(CASE_STUDIES.length,4);
+ assert.equal(new Set(CASE_STUDIES.map(c=>c.url)).size,4);
  assert.ok(CASE_STUDIES.every(c=>new URL(c.url).protocol==='https:'&&c.source&&c.title&&c.description));
+});
+
+test('includes the Hongtang Village digital platform', () => {
+ assert.equal(CASE_STUDIES.find(c => c.title === '红塘村数字平台')?.url, 'https://8.134.255.46/');
 });

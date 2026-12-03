@@ -129,10 +129,10 @@ const workspaceVillageLabel = document.getElementById("workspaceVillageLabel");
 const workspaceStageLabel = document.getElementById("workspaceStageLabel");
 const projectHeaderSelect = document.getElementById("projectHeaderSelect");
 const surveyReviewPanelRoot = document.getElementById("surveyReviewPanelRoot");
-const classDiscussionBtn = document.getElementById("classDiscussionBtn");
 const workspaceContextBar = document.getElementById("workspaceContextBar");
 const sceneStudioMount = document.getElementById("sceneStudioMount");
 const projectSettingsBtn = document.getElementById("projectSettingsBtn");
+const projectSettingsUnread = document.getElementById("projectSettingsUnread");
 const projectSettingsDrawer = document.getElementById("projectSettingsDrawer");
 const projectSettingsCloseBtn = document.getElementById("projectSettingsCloseBtn");
 const groupBaselinePanelMount = document.getElementById("groupBaselinePanelMount");
@@ -290,9 +290,6 @@ const communityTaskVisibleCategories = new Set(Object.keys(COMMUNITY_TASK_TYPE_M
 
 // 统一侧边栏展开状态（默认展开，空间列表常驻显示）
 let isSpaceSidebarExpanded = true;
-let isToolboxExpanded = false;
-let isSpaceOptionsExpanded = true;
-  let isCommunityExpanded = true;
   let isCommunityCompact = true;
   let isTeachingExpanded = false;
 let isPlanningMode = false;
@@ -300,6 +297,11 @@ let isLeftPanelCollapsed = false;
 let isRightPanelCollapsed = false;
 let isCourseTaskSidebarExpanded = true;
 let isProjectSettingsOpen = false;
+let projectSettingsSection = "";
+let discussionScope = "";
+let discussionRequest = 0;
+let pendingDiscussionMessage = null;
+const discussionReadByScope = new Map();
 let activeCourseTaskContext = null;
 let activeTheoryPracticeContext = null;
 let shouldApplyInitialPlatformDefaults = false;
@@ -836,9 +838,6 @@ async function syncSpacesFromSupabase({application = false} = {}) {
       currentSpaceId,
       lastPlanningSpaceId,
       lastCollabSpaceId,
-      isSpaceOptionsExpanded,
-      isCommunityExpanded,
-      isToolboxExpanded,
       isCommunityCompact,
       isTeachingExpanded,
       communityTaskCategoryVersion: 2,
@@ -864,9 +863,6 @@ function loadAppState() {
     if (typeof state.lastCollabSpaceId === "string" && state.lastCollabSpaceId.trim()) {
       lastCollabSpaceId = state.lastCollabSpaceId.trim();
     }
-    if (typeof state.isSpaceOptionsExpanded === "boolean") isSpaceOptionsExpanded = state.isSpaceOptionsExpanded;
-    if (typeof state.isCommunityExpanded === "boolean") isCommunityExpanded = state.isCommunityExpanded;
-    if (typeof state.isToolboxExpanded === "boolean") isToolboxExpanded = state.isToolboxExpanded;
     if (typeof state.isCommunityCompact === "boolean") isCommunityCompact = state.isCommunityCompact;
     if (typeof state.isTeachingExpanded === "boolean") isTeachingExpanded = state.isTeachingExpanded;
     if (Array.isArray(state.communityTaskVisibleCategories)) {
@@ -1613,16 +1609,12 @@ function bindHomepageLandingBridge() {
           },
           openTool: async (tool) => {
             if (tool === "class_discussion") {
-              isCommunityExpanded = true;
-              ensureCommunityBuildPanel();
-              setProjectSettingsOpen(true);
+              setProjectSettingsOpen(true, "community");
               window.setTimeout(focusCommunityMessageComposer, 0);
               return;
             }
             if (tool === "problem_marker") {
-              isCommunityExpanded = true;
-              ensureCommunityBuildPanel();
-              setProjectSettingsOpen(true);
+              setProjectSettingsOpen(true, "community");
               window.setTimeout(() => {
                 document.querySelector("[data-community-action='report-point']")?.scrollIntoView?.({ block: "center" });
               }, 0);
@@ -2691,7 +2683,6 @@ async function createCopySpace() {
     setCurrentSpaceIdAndRemember(newSpace.id);
     currentSelectedObject = null;
     currentInfoMode = "readonly";
-    isCommunityExpanded = true;
     isCommunityCompact = true;
     buildingEditState.dirtyCodes.clear();
     buildingEditState.deletedCodes.clear();
@@ -2913,9 +2904,7 @@ function buildSpacePanelDeps() {
     getCurrentSpaceId: () => currentSpaceId,
     getAvailableLayerKeysForSpace,
     getLayerConfigs: () => layerConfigs,
-    getIsSpaceOptionsExpanded: () => isSpaceOptionsExpanded,
-    getIsToolboxExpanded: () => isToolboxExpanded,
-    getIsCommunityExpanded: () => isCommunityExpanded,
+    getProjectSettingsSection: () => projectSettingsSection,
     getIsCommunityCompact: () => isCommunityCompact,
     getIsPlanningMode: () => isPlanningMode,
     getCurrentUserName: () => currentUserName,
@@ -2976,21 +2965,6 @@ function buildSpacePanelEventsDeps() {
     },
     setCurrentInfoMode: (mode) => {
       currentInfoMode = mode;
-    },
-    getIsSpaceOptionsExpanded: () => isSpaceOptionsExpanded,
-    setIsSpaceOptionsExpanded: (next) => {
-      isSpaceOptionsExpanded = !!next;
-      saveAppState();
-    },
-    getIsToolboxExpanded: () => isToolboxExpanded,
-    setIsToolboxExpanded: (next) => {
-      isToolboxExpanded = !!next;
-      saveAppState();
-    },
-    getIsCommunityExpanded: () => isCommunityExpanded,
-    setIsCommunityExpanded: (next) => {
-      isCommunityExpanded = !!next;
-      saveAppState();
     },
     getIsCommunityCompact: () => isCommunityCompact,
     setIsCommunityCompact: (next) => {
@@ -3701,26 +3675,14 @@ async function startSelectedSurveyGeometryEdit() {
     return false;
   }
 
-  focusGeometryWorkspace(layerKey);
+  focusGeometryWorkspace();
   showToast("已打开几何修改界面，请自行选择编辑工具。", "success");
   return true;
 }
 
-function focusGeometryWorkspace(layerKey) {
-  isSpaceOptionsExpanded = true;
-  isToolboxExpanded = true;
-  saveAppState();
-  setProjectSettingsOpen(true);
-
-  requestAnimationFrame(() => {
-    if (spaceList) spaceList.scrollTop = 0;
-    const layerButton = spaceList?.querySelector?.(`[data-layer="${layerKey}"]`);
-    if (!layerButton) return;
-    layerButton.dataset.geometryShortcutTarget = "true";
-    window.setTimeout(() => {
-      delete layerButton.dataset.geometryShortcutTarget;
-    }, 1800);
-  });
+function focusGeometryWorkspace() {
+  setProjectSettingsOpen(true, "tools");
+  requestAnimationFrame(() => document.querySelector('[data-settings-section="tools"]')?.focus());
 }
 
 function setSurveyRealtimeState(state, detail) {
@@ -4563,16 +4525,21 @@ function getMapClickHandlerModule() {
   return window.MapClickHandlerModule;
 }
 
-function scrollToAndHighlightMessage(messageId) {
+function highlightDiscussionMessage(messageId) {
   const listEl = document.getElementById("communityMessageList");
-  if (!listEl) return;
-  const card = listEl.querySelector(`.community-message-card[data-message-id="${messageId}"]`);
-  if (!card) return;
+  const card = Array.from(listEl?.querySelectorAll(".community-message-card") || [])
+    .find((item) => item.dataset.messageId === String(messageId));
+  if (!card) return false;
   card.scrollIntoView({ behavior: "smooth", block: "center" });
   card.classList.add("is-highlighted");
-  setTimeout(() => {
-    card.classList.remove("is-highlighted");
-  }, 2000);
+  setTimeout(() => card.classList.remove("is-highlighted"), 2000);
+  return true;
+}
+
+function scrollToAndHighlightMessage(messageId) {
+  if (isProjectSettingsOpen && projectSettingsSection === "community" && highlightDiscussionMessage(messageId)) return;
+  pendingDiscussionMessage = { scope: getDiscussionScope(), id: messageId };
+  setProjectSettingsOpen(true, "community");
 }
 
 function buildMapClickHandlerDeps() {
@@ -4772,20 +4739,19 @@ function renderSpaceList() {
   const result = getSpacePanelModule().renderSpaceList(buildSpacePanelDeps());
   updateWorkspaceContextBar();
   void refreshGroupBaselinePanel();
-  if (isProjectSettingsOpen) {
-    Promise.resolve(refreshCommunityMessageBoard()).catch((error) => {
-      console.warn("刷新问题与留言失败：", error);
-    });
-  }
+  if (isProjectSettingsOpen && projectSettingsSection === "community") void refreshCommunityMessageBoard();
   return result;
 }
 
 async function refreshGroupBaselinePanel() {
   if (!groupBaselinePanelMount) return;
+  const section = groupBaselinePanelMount.closest("[data-settings-group]");
   const space = getCurrentSpace();
   if (space?.spaceType !== "group_plan" || !supabaseClient
       || !window.GroupBaselineClientModule || !window.GroupBaselinePanelModule) {
     groupBaselinePanelMount.hidden = true;
+    if (section) section.hidden = true;
+    if (projectSettingsSection === "baseline") setProjectSettingsSection("");
     groupBaselinePanelMount.innerHTML = "";
     groupBaselinePanel = null;
     groupBaselinePanelSpaceId = "";
@@ -4793,6 +4759,7 @@ async function refreshGroupBaselinePanel() {
   }
 
   groupBaselinePanelMount.hidden = false;
+  if (section) section.hidden = false;
   const remoteSpaceId = space.actualSpaceId || space.id;
   if (!groupBaselinePanel || groupBaselinePanelSpaceId !== remoteSpaceId) {
     const client = window.GroupBaselineClientModule.createGroupBaselineClient({
@@ -5941,14 +5908,66 @@ async function refreshCommunityTasksOnMapAsync() {
   planVectorLayer?.changed();
 }
 
+function getDiscussionScope() {
+  const spaceId = getCurrentSpace()?.actualSpaceId || currentSpaceId;
+  const projectId = activeVillageContext?.teachingProjectId;
+  const villageId = activeVillageContext?.villageId;
+  if (!currentUserName || !projectId || !villageId || !spaceId || !mainLayout?.classList.contains("mode-map")) return "";
+  return getAccountStorageKey(`discussion-read:${projectId}:${villageId}:${spaceId}`);
+}
+
+function renderDiscussionUnread(count) {
+  if (!projectSettingsUnread || !projectSettingsBtn) return;
+  projectSettingsUnread.hidden = count === 0;
+  projectSettingsUnread.textContent = count > 99 ? "99+" : count || "";
+  projectSettingsBtn.setAttribute("aria-label", count ? `图层与项目设置，${count} 条未读留言` : "图层与项目设置");
+}
+
+function updateDiscussionUnread(rows, replies, scope, markRead = false) {
+  if (!scope || scope !== getDiscussionScope()) return;
+  if (!discussionReadByScope.has(scope)) {
+    let stored = 0;
+    try { stored = Number(localStorage.getItem(scope)) || 0; } catch (_) { /* memory fallback */ }
+    discussionReadByScope.set(scope, stored);
+  }
+  const previousRead = discussionReadByScope.get(scope);
+  const reader = normalizeIdentityName(currentUserName);
+  const dates = [...rows, ...replies]
+    .filter((row) => normalizeIdentityName(row.reporter_name ?? row.author) !== reader)
+    .map((row) => Date.parse(row.created_at || "") || 0);
+  if (markRead) {
+    const read = Math.max(previousRead, ...dates);
+    if (read > previousRead) {
+      discussionReadByScope.set(scope, read);
+      try { localStorage.setItem(scope, String(read)); } catch (_) { /* memory fallback */ }
+    }
+  }
+  const read = discussionReadByScope.get(scope);
+  renderDiscussionUnread(dates.filter((date) => date > read).length);
+}
+
+function syncDiscussionScope() {
+  const scope = getDiscussionScope();
+  if (scope === discussionScope) return;
+  discussionScope = scope;
+  pendingDiscussionMessage = null;
+  renderDiscussionUnread(0);
+  if (scope) void refreshCommunityMessageBoard();
+}
+
 async function refreshCommunityMessageBoard() {
+  const scope = getDiscussionScope();
+  if (!scope) return;
+  const request = ++discussionRequest;
   const boardSpaceId = currentSpaceId;
   const boardVillageContext = activeVillageContext;
-  let listEl = document.getElementById("communityMessageList");
-  let boardEl = document.getElementById("communityMessageBoard");
+  const isCurrentRequest = () => request === discussionRequest && scope === getDiscussionScope();
+  const isDiscussionOpen = () => isProjectSettingsOpen && projectSettingsSection === "community";
+  const listEl = document.getElementById("communityMessageList");
+  const boardEl = document.getElementById("communityMessageBoard");
 
   // 如果已有留言板但没有排序下拉框，补一个
-  if (boardEl && !boardEl.querySelector("#communityMessageSortSelect")) {
+  if (isDiscussionOpen() && boardEl && !boardEl.querySelector("#communityMessageSortSelect")) {
     const sortRow = document.createElement("div");
     sortRow.className = "community-message-sort-row";
     sortRow.innerHTML = `
@@ -5972,19 +5991,31 @@ async function refreshCommunityMessageBoard() {
     }
   }
 
-  if (!listEl) return;
-  listEl.innerHTML = '<div class="community-message-loading">加载中...</div>';
+  if (listEl && isDiscussionOpen() && !listEl.childElementCount) {
+    listEl.innerHTML = '<div class="community-message-loading">加载中...</div>';
+  }
 
   try {
     const module = getCommunityTasksModule();
     const deps = buildCommunityTaskDeps();
-    const rows = await module.listCommunityTasksCached(deps, currentSpaceId, { force: true });
+    const rows = await module.listCommunityTasksCached(deps, boardSpaceId, { force: true }) || [];
+    if (!isCurrentRequest()) return;
+    const repliesByMessage = new Map();
+    const batchSize = 12;
+    for (let index = 0; index < rows.length && isCurrentRequest(); index += batchSize) {
+      await Promise.all(rows.slice(index, index + batchSize).map(async (row) => {
+        repliesByMessage.set(row.id, await module.fetchMessageReplies(deps, row.id));
+      }));
+    }
+    if (!isCurrentRequest()) return;
+    const replies = Array.from(repliesByMessage.values()).flat();
+    updateDiscussionUnread(rows, replies, scope);
+    if (!listEl?.isConnected || !isDiscussionOpen()) return;
 
-    // 先获取所有消息的元数据（点赞数、评论数）
     const messageMeta = await Promise.all(
-      (rows || []).map(async (msg) => {
+      rows.map(async (msg) => {
+        const replies = repliesByMessage.get(msg.id);
         const likers = await module.fetchMessageLikes(deps, msg.id);
-        const replies = await module.fetchMessageReplies(deps, msg.id);
         return {
           msg,
           likers,
@@ -6028,6 +6059,7 @@ async function refreshCommunityMessageBoard() {
 
     const messages = messageMeta.map((m) => m.msg);
 
+    if (!isCurrentRequest() || !listEl.isConnected || !isDiscussionOpen()) return;
     if (messages.length === 0) {
       listEl.innerHTML = '<div class="community-message-empty">暂无留言</div>';
       return;
@@ -6121,7 +6153,13 @@ async function refreshCommunityMessageBoard() {
       })
     );
 
+    if (!isCurrentRequest() || !listEl.isConnected || !isDiscussionOpen()) return;
     listEl.innerHTML = cardsHtml.join("");
+    updateDiscussionUnread(rows, replies, scope, true);
+    if (pendingDiscussionMessage?.scope === scope) {
+      highlightDiscussionMessage(pendingDiscussionMessage.id);
+      pendingDiscussionMessage = null;
+    }
 
     // 绑定事件
     listEl.querySelectorAll("[data-msg-like]").forEach((btn) => {
@@ -6384,7 +6422,9 @@ async function refreshCommunityMessageBoard() {
     });
   } catch (e) {
     console.error(e);
-    listEl.innerHTML = '<div class="community-message-empty">加载失败</div>';
+    if (isCurrentRequest() && listEl?.isConnected && isDiscussionOpen()) {
+      listEl.innerHTML = '<div class="community-message-empty">加载失败</div>';
+    }
   }
 }
 
@@ -7192,6 +7232,7 @@ function switchMainView(viewKey) {
   }
   updateUserGreeting(viewKey);
   syncMapSidePanelLayout();
+  syncDiscussionScope();
 
   if (isEnteringMapFromOverview) {
     requestAnimationFrame(() => {
@@ -7227,47 +7268,62 @@ function updateWorkspaceContextBar(context = activeCourseTaskContext) {
   }
   void refreshSurveyReviewState();
   void syncSurveyRealtimeSubscription();
+  syncDiscussionScope();
 }
 
-function setProjectSettingsOpen(open) {
+function setProjectSettingsSection(section, { refresh = true } = {}) {
+  projectSettingsSection = section;
+  projectSettingsDrawer?.querySelectorAll("[data-settings-section]").forEach((button) => {
+    const expanded = button.dataset.settingsSection === section;
+    button.setAttribute("aria-expanded", String(expanded));
+    button.querySelector(".toggle-triangle")?.classList.toggle("expanded", expanded);
+    const panel = document.getElementById(button.getAttribute("aria-controls"));
+    panel?.classList.toggle("is-expanded", expanded);
+    panel?.toggleAttribute("inert", !expanded);
+  });
+  if (!refresh) return;
+  if (section === "community") void refreshCommunityMessageBoard();
+  if (section === "versions") void refreshVersionManagerPanel();
+}
+
+function setProjectSettingsOpen(open, section = "") {
   isProjectSettingsOpen = Boolean(open);
-  if (isProjectSettingsOpen && workspaceContextBar && projectSettingsDrawer) {
-    projectSettingsDrawer.style.top = `${workspaceContextBar.getBoundingClientRect().bottom + 12}px`;
-  }
   projectSettingsDrawer?.classList.toggle("is-open", isProjectSettingsOpen);
   projectSettingsDrawer?.setAttribute("aria-hidden", String(!isProjectSettingsOpen));
   projectSettingsBtn?.setAttribute("aria-expanded", String(isProjectSettingsOpen));
-
-  if (isProjectSettingsOpen) {
-    renderSpaceList();
-  }
+  if (!isProjectSettingsOpen) pendingDiscussionMessage = null;
+  setProjectSettingsSection(open ? section : "", { refresh: false });
+  if (isProjectSettingsOpen) renderSpaceList();
 }
 
 function bindProjectSettingsDrawer() {
-  if (classDiscussionBtn && !classDiscussionBtn.dataset.bound) {
-    classDiscussionBtn.dataset.bound = "1";
-    classDiscussionBtn.addEventListener("click", () => {
-      isCommunityExpanded = true;
-      saveAppState();
-      setProjectSettingsOpen(true);
-      window.setTimeout(focusCommunityMessageComposer, 0);
+  if (projectSettingsDrawer && !projectSettingsDrawer.dataset.bound) {
+    projectSettingsDrawer.dataset.bound = "1";
+    projectSettingsDrawer.addEventListener("click", (event) => {
+      const section = event.target.closest("[data-settings-section]")?.dataset.settingsSection;
+      if (section) setProjectSettingsSection(section === projectSettingsSection ? "" : section);
     });
   }
   if (projectSettingsBtn && !projectSettingsBtn.dataset.bound) {
     projectSettingsBtn.dataset.bound = "1";
     projectSettingsBtn.addEventListener("click", () => {
       setProjectSettingsOpen(!isProjectSettingsOpen);
+      if (isProjectSettingsOpen) projectSettingsCloseBtn?.focus();
     });
   }
   if (projectSettingsCloseBtn && !projectSettingsCloseBtn.dataset.bound) {
     projectSettingsCloseBtn.dataset.bound = "1";
-    projectSettingsCloseBtn.addEventListener("click", () => setProjectSettingsOpen(false));
+    projectSettingsCloseBtn.addEventListener("click", () => {
+      setProjectSettingsOpen(false);
+      projectSettingsBtn?.focus();
+    });
   }
   if (!document.body.dataset.projectSettingsEscapeBound) {
     document.body.dataset.projectSettingsEscapeBound = "1";
     document.addEventListener("keydown", (event) => {
       if (event.key === "Escape" && isProjectSettingsOpen) {
         setProjectSettingsOpen(false);
+        projectSettingsBtn?.focus();
       }
     });
   }
@@ -7341,12 +7397,7 @@ function bindCourseTaskSidebarToggle() {
 function bindMapSidePanelToggleButtons() {
   if (rightPanelToggleBtn && !rightPanelToggleBtn.dataset.anchorBound) {
     rightPanelToggleBtn.dataset.anchorBound = "true";
-    const syncOverlays = () => {
-      syncRightPanelTogglePosition();
-      if (isProjectSettingsOpen && workspaceContextBar && projectSettingsDrawer) {
-        projectSettingsDrawer.style.top = `${workspaceContextBar.getBoundingClientRect().bottom + 12}px`;
-      }
-    };
+    const syncOverlays = syncRightPanelTogglePosition;
     const panel = document.querySelector(".detail-panel");
     if (typeof ResizeObserver !== "undefined") {
       const observer = new ResizeObserver(syncOverlays);
@@ -8685,9 +8736,7 @@ function resetWorkspaceStateDefaults() {
   lastPlanningSpaceId = BASE_SPACE_ID;
   lastCollabSpaceId = BASE_SPACE_ID;
   isPlanningMode = false;
-  isSpaceOptionsExpanded = true;
-  isToolboxExpanded = false;
-  isCommunityExpanded = true;
+  setProjectSettingsOpen(false);
   isCommunityCompact = true;
   isTeachingExpanded = false;
   currentGeometryEditLayer = "";
@@ -8940,6 +8989,7 @@ async function syncBusinessEventSubscription() {
   businessEventClient = services.events.createClient({
     onConnectionChange: setSurveyRealtimeState,
     onInvalidate(event = {}) {
+      if ((!event.kind || event.kind === "community") && isCurrent()) void refreshCommunityMessageBoard();
       catalogChanged ||= event.kind === 'catalog';
       scheduleRealtimeRefresh(async () => {
         const safe = () => isCurrent() && !hasUnsavedGeometryEdits();
@@ -8953,7 +9003,7 @@ async function syncBusinessEventSubscription() {
         invalidateCommunityTaskCache(currentSpaceId);
         await refreshCommunityTasksOnMapAsync();
         if (!safe()) return;
-        await refreshCommunityScoreBadge(); await refreshCommunityMessageBoard();
+        await refreshCommunityScoreBadge();
         if (!safe()) return;
         await refreshSurveyReviewState();
         if (!safe()) return;

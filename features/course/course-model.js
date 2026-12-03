@@ -20,7 +20,7 @@
       { key: "figure_ground", kind: "practice", title: "图底生产", taskIds: ["figure-ground-compose"] },
       { key: "survey", kind: "practice", title: "调研采集与现状校核", taskIds: ["survey-collect"] },
       { key: "diagnosis", kind: "practice", title: "现状诊断与课堂汇报", taskIds: ["diagnosis-list"] },
-      { key: "design", kind: "practice", title: "方案设计与迭代", taskIds: ["design-workspace"] },
+      { key: "design", kind: "practice", title: "场景设计与迭代", taskIds: ["design-workspace"] },
       { key: "submission", kind: "practice", title: "成果整理与提交", taskIds: ["submit-result"] }
     ]),
     tasks: Object.freeze([
@@ -40,11 +40,11 @@
         id: "learning-ready",
         stageKey: "learning",
         title: "确认完成学习准备",
-        description: "完成首页的理论学习、村庄信息阅读与讨论后确认本任务。",
+        description: "完成首页的理论学习和案例学习后确认本任务。",
         action: "confirm_learning",
         context: Object.freeze({
           outcomes: ["完成课程理论与村庄背景准备"],
-          resources: ["教学目的", "理论学习", "村庄现状与问题"],
+          resources: ["平台说明", "理论学习", "案例学习"],
           actions: ["返回首页阅读", "确认学习准备状态"]
         })
       },
@@ -87,7 +87,7 @@
       {
         id: "design-workspace",
         stageKey: "design",
-        title: "方案设计与迭代",
+        title: "场景设计与迭代",
         description: "在小组规划空间中基于共同现状基线开展方案设计与版本迭代。",
         action: "open_workspace",
         context: Object.freeze({

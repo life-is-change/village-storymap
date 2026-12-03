@@ -7,9 +7,9 @@ const root = path.resolve(__dirname, '../..');
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const css = fs.readFileSync(path.join(root, 'style.css'), 'utf8');
 
-test('top bar keeps class discussion but moves problem reporting into settings', () => {
+test('top bar leaves problem reporting and discussion in settings', () => {
   assert.doesNotMatch(html, /id="reportProblemBtn"/);
-  assert.match(html, /id="classDiscussionBtn"/);
+  assert.doesNotMatch(html, /id="classDiscussionBtn"/);
 });
 
 test('home action is the first fixed control in the workspace top bar', () => {
@@ -48,9 +48,9 @@ test('managed village top bar reserves one track for every visible control', () 
   const managedRule = css.match(/\.workspace-context-bar\.is-managed-village\s*\{[^}]+\}/)?.[0] || '';
   const managedExpandedRule = css.match(/\.main-layout\.mode-map\.course-task-expanded:not\(\.mode-map-left-collapsed\) \.workspace-context-bar\.is-managed-village\s*\{[^}]+\}/)?.[0] || '';
 
-  assert.match(baseRule, /--workspace-grid-columns:\s*auto\s+minmax\(64px,\s*82px\)\s+minmax\(96px,\s*132px\)\s+minmax\(118px,\s*1fr\)\s+auto\s+auto\s+minmax\(72px,\s*auto\)\s+auto\s+auto/);
-  assert.match(managedRule, /--workspace-grid-columns:\s*auto\s+minmax\(64px,\s*82px\)\s+minmax\(96px,\s*132px\)\s+minmax\(118px,\s*1fr\)\s+auto\s+minmax\(72px,\s*auto\)\s+auto\s+auto/);
-  assert.match(managedExpandedRule, /--workspace-grid-columns:\s*auto\s+minmax\(88px,\s*112px\)\s+minmax\(108px,\s*1fr\)\s+auto\s+minmax\(68px,\s*auto\)\s+auto\s+auto/);
+  assert.match(baseRule, /--workspace-grid-columns:\s*auto\s+minmax\(64px,\s*82px\)\s+minmax\(96px,\s*132px\)\s+minmax\(118px,\s*1fr\)\s+auto\s+auto\s+minmax\(72px,\s*auto\);/);
+  assert.match(managedRule, /--workspace-grid-columns:\s*auto\s+minmax\(64px,\s*82px\)\s+minmax\(96px,\s*132px\)\s+minmax\(118px,\s*1fr\)\s+auto\s+minmax\(72px,\s*auto\);/);
+  assert.match(managedExpandedRule, /--workspace-grid-columns:\s*auto\s+minmax\(88px,\s*112px\)\s+minmax\(108px,\s*1fr\)\s+auto\s+minmax\(68px,\s*auto\);/);
 });
 
 test('top bar defines all four semantic side-panel states', () => {
@@ -60,19 +60,19 @@ test('top bar defines all four semantic side-panel states', () => {
   const bothClosed = css.match(/\.main-layout\.mode-map\.mode-map-left-collapsed\.mode-map-right-collapsed \.workspace-context-bar\s*\{[^}]+\}/)?.[0] || '';
 
   assert.match(leftOnly, /--workspace-identity-display:\s*none/);
-  assert.match(leftOnly, /--workspace-grid-columns:\s*auto\s+minmax\(88px,\s*120px\)\s+minmax\(112px,\s*1fr\)\s+auto\s+auto\s+minmax\(68px,\s*auto\)\s+auto\s+auto/);
+  assert.match(leftOnly, /--workspace-grid-columns:\s*auto\s+minmax\(88px,\s*120px\)\s+minmax\(112px,\s*1fr\)\s+auto\s+auto\s+minmax\(68px,\s*auto\);/);
   assert.match(leftOnly, /--workspace-action-label-display:\s*inline-flex/);
 
   assert.match(rightOnly, /--workspace-identity-display:\s*flex/);
-  assert.match(rightOnly, /--workspace-grid-columns:\s*auto\s+minmax\(64px,\s*82px\)\s+minmax\(96px,\s*132px\)\s+minmax\(118px,\s*1fr\)\s+auto\s+auto\s+minmax\(72px,\s*auto\)\s+auto\s+auto/);
+  assert.match(rightOnly, /--workspace-grid-columns:\s*auto\s+minmax\(64px,\s*82px\)\s+minmax\(96px,\s*132px\)\s+minmax\(118px,\s*1fr\)\s+auto\s+auto\s+minmax\(72px,\s*auto\);/);
   assert.match(rightOnly, /--workspace-action-label-display:\s*inline-flex/);
 
   assert.match(bothOpen, /--workspace-identity-display:\s*none/);
-  assert.match(bothOpen, /--workspace-grid-columns:\s*auto\s+minmax\(88px,\s*112px\)\s+minmax\(108px,\s*1fr\)\s+auto\s+auto\s+minmax\(68px,\s*auto\)\s+auto\s+auto/);
+  assert.match(bothOpen, /--workspace-grid-columns:\s*auto\s+minmax\(88px,\s*112px\)\s+minmax\(108px,\s*1fr\)\s+auto\s+auto\s+minmax\(68px,\s*auto\);/);
   assert.match(bothOpen, /--workspace-action-label-display:\s*none/);
 
   assert.match(bothClosed, /--workspace-identity-display:\s*flex/);
-  assert.match(bothClosed, /--workspace-grid-columns:\s*auto\s+minmax\(64px,\s*82px\)\s+minmax\(96px,\s*132px\)\s+minmax\(118px,\s*1fr\)\s+auto\s+auto\s+minmax\(72px,\s*auto\)\s+auto\s+auto/);
+  assert.match(bothClosed, /--workspace-grid-columns:\s*auto\s+minmax\(64px,\s*82px\)\s+minmax\(96px,\s*132px\)\s+minmax\(118px,\s*1fr\)\s+auto\s+auto\s+minmax\(72px,\s*auto\);/);
   assert.match(bothClosed, /--workspace-action-label-display:\s*inline-flex/);
 });
 
@@ -99,7 +99,6 @@ test('top bar adapts to the actual center workspace width', () => {
   assert.match(centerRule, /container-name:\s*workspace/);
   const barRule = css.match(/\.workspace-context-bar\s*\{[^}]+\}/)?.[0] || '';
   assert.match(barRule, /padding:\s*8px\s+14px/);
-  assert.match(css, /@container workspace \(max-width:\s*1150px\)[\s\S]*?\.workspace-settings-btn span\s*\{[^}]*display:\s*none/);
   assert.match(css, /@container workspace \(max-width:\s*920px\)[\s\S]*?\.workspace-action-btn span\s*\{[^}]*display:\s*none/);
   assert.match(css, /@container workspace \(max-width:\s*620px\)/);
   assert.match(css, /\.workspace-view-mode-switch \.view-mode-btn\s*\{[^}]*white-space:\s*nowrap/);
@@ -107,9 +106,9 @@ test('top bar adapts to the actual center workspace width', () => {
   assert.doesNotMatch(desktopViewportRule, /workspace-settings-btn span/);
 });
 
-test('discussion and settings controls provide icon and text variants', () => {
-  assert.match(html, /id="classDiscussionBtn"[\s\S]*?<svg[\s\S]*?<span>班级讨论<\/span>/);
-  assert.match(html, /id="projectSettingsBtn"[\s\S]*?<svg[\s\S]*?<span>图层与项目设置<\/span>/);
+test('the floating settings control has an accessible name and unread indicator', () => {
+  assert.match(html, /id="projectSettingsBtn"[\s\S]*?<svg[\s\S]*?id="projectSettingsUnread"/);
+  assert.match(html, /id="projectSettingsBtn"[^>]*aria-label="图层与项目设置"/);
 });
 
 test('survey marker control keeps its label inside a reserved top-bar track', () => {

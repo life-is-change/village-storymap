@@ -9,7 +9,7 @@
   <!-- 主入口说明：根目录 index.html 是整合平台外壳，homepage/dist 只是被嵌入的首页子页面 -->
 
   <!-- 本地样式和地图/后端 SDK：style.css?v=20261104-interviews 控制平台整体布局，OpenLayers 用于 2D 地图，Supabase 用于登录和数据存储 -->
-  <link rel="stylesheet" href="style.css?v=20261108-problem-badge" />
+  <link rel="stylesheet" href="style.css?v=20261203-workspace" />
   <link rel="stylesheet" href="3D_scenes_edit/style.css?v=20261105-curated" />
   <link rel="stylesheet" href="assets/vendor/openlayers-10.8.0/ol.css" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -100,39 +100,40 @@
             </div>
             <div id="workspaceViewModeSwitch" class="workspace-view-mode-switch" aria-label="视图切换"></div>
             <div id="surveyReviewPanelRoot" class="survey-review-panel-root" hidden></div>
-            <button id="classDiscussionBtn" type="button" class="workspace-action-btn workspace-action-btn-secondary" title="打开班级讨论">
-              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M21 15a4 4 0 0 1-4 4H8l-5 3v-6a7 7 0 0 1-1-4V8a4 4 0 0 1 4-4h11a4 4 0 0 1 4 4z"></path>
-              </svg>
-              <span>班级讨论</span>
-            </button>
-            <button id="projectSettingsBtn" type="button" class="workspace-settings-btn" aria-expanded="false" title="图层与项目设置">
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="12" cy="12" r="3"></circle>
-                <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-2.8 2.8-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6v.2h-4V21a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1L4.2 17l.1-.1a1.7 1.7 0 0 0 .3-1.9A1.7 1.7 0 0 0 3 14H2.8v-4H3a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9L4.2 7 7 4.2l.1.1A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.6v-.2h4V3a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1L19.8 7l-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.6 1h.2v4H21a1.7 1.7 0 0 0-1.6 1z"></path>
-              </svg>
-              <span>图层与项目设置</span>
-            </button>
           </div>
 
           <!-- 项目设置抽屉：承载空间、图层、问题、工具与导出等全局能力 -->
           <aside id="projectSettingsDrawer" class="project-settings-drawer" aria-hidden="true" aria-label="图层与项目设置">
             <header>
-              <div><span>当前项目</span><h2>图层与项目设置</h2></div>
+              <h2>图层与项目设置</h2>
               <button id="projectSettingsCloseBtn" type="button" title="关闭设置">×</button>
             </header>
             <div class="project-settings-body">
-              <div class="render-quality-setting">
-                <label for="renderQualitySelect">三维画质</label>
-                <select id="renderQualitySelect" aria-label="三维画质" aria-describedby="renderQualityHelp">
-                  <option value="low">流畅优先（低配置电脑）</option>
-                  <option value="balanced" selected>均衡</option>
-                  <option value="high">精细</option>
-                </select>
-                <small id="renderQualityHelp">流畅优先会减少精细模型数量；选中的对象优先加载。</small>
-              </div>
-              <section id="groupBaselinePanelMount" class="group-baseline-panel" aria-label="小组方案基线" hidden></section>
               <div id="spaceList" class="space-list-panel active"></div>
+              <section class="menu-tree-section is-expandable settings-extra-section" data-settings-group="quality">
+                <button type="button" class="menu-l1-header" data-settings-section="quality" aria-controls="settings-quality" aria-expanded="false">
+                  <span class="toggle-triangle" aria-hidden="true">▶</span><span class="menu-l1-title">三维画质</span>
+                </button>
+                <div id="settings-quality" class="menu-l1-body" data-collapsible-body inert>
+                  <div class="render-quality-setting">
+                    <label for="renderQualitySelect">三维画质</label>
+                    <select id="renderQualitySelect" aria-label="三维画质" aria-describedby="renderQualityHelp">
+                      <option value="low">流畅优先（低配置电脑）</option>
+                      <option value="balanced" selected>均衡</option>
+                      <option value="high">精细</option>
+                    </select>
+                    <small id="renderQualityHelp">流畅优先会减少精细模型数量；选中的对象优先加载。</small>
+                  </div>
+                </div>
+              </section>
+              <section class="menu-tree-section is-expandable settings-extra-section" data-settings-group="baseline" hidden>
+                <button type="button" class="menu-l1-header" data-settings-section="baseline" aria-controls="settings-baseline" aria-expanded="false">
+                  <span class="toggle-triangle" aria-hidden="true">▶</span><span class="menu-l1-title">小组方案基线</span>
+                </button>
+                <div id="settings-baseline" class="menu-l1-body" data-collapsible-body inert>
+                  <div id="groupBaselinePanelMount" class="group-baseline-panel" hidden></div>
+                </div>
+              </section>
             </div>
           </aside>
 
@@ -151,7 +152,7 @@
               <iframe
                 id="homeLandingFrame"
                 class="home-landing-frame"
-                src="./homepage/dist/index.html?v=20261104-compact-stat-cards"
+                src="./homepage/dist/index.html?v=20261203-home"
                 title="村庄规划互动平台首页"
                 data-entry-role="embedded-homepage-build"
                 data-source-entry="homepage/index.html"
@@ -183,6 +184,13 @@
               <div id="measure2dReadout" class="map-measure-readout"></div>
             </div>
           </section>
+          <button id="projectSettingsBtn" type="button" class="map-recenter-btn map-settings-btn" aria-controls="projectSettingsDrawer" aria-expanded="false" aria-label="图层与项目设置" title="图层与项目设置">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-2.8 2.8-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6v.2h-4V21a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1L4.2 17l.1-.1a1.7 1.7 0 0 0 .3-1.9A1.7 1.7 0 0 0 3 14H2.8v-4H3a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9L4.2 7 7 4.2l.1.1A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.6v-.2h4V3a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1L19.8 7l-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.6 1h.2v4H21a1.7 1.7 0 0 0-1.6 1z"></path>
+            </svg>
+            <span id="projectSettingsUnread" class="settings-unread-badge" aria-hidden="true" hidden></span>
+          </button>
           <!-- 2D 刷新按钮：刷新社区任务与留言板 -->
           <button id="btnRefreshCommunityTask" class="map-recenter-btn map-refresh-btn" title="刷新留言">
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -351,15 +359,15 @@
   <script defer src="features/community/problem-types.js?v=20261106-problem-types"></script>
   <script defer src="community-tasks.js"></script>
   <script defer src="features/ui/contour-utils.js?v=20260810-contour-fix"></script>
-  <script defer src="features/ui/map-style.js?v=20261106-problem-types"></script>
-  <script defer src="features/ui/space-panel.js?v=20260903-space-context-fix"></script>
-  <script defer src="features/ui/space-panel-events.js?v=20260810-platform-fix"></script>
+  <script defer src="features/ui/map-style.js?v=20261203-contours"></script>
+  <script defer src="features/ui/space-panel.js?v=20261203-settings"></script>
+  <script defer src="features/ui/space-panel-events.js?v=20261203-settings"></script>
   <script defer src="features/ui/view-switcher.js?v=20261007-wait-chain2"></script>
   <script defer src="features/ui/surface-intent-controller.js?v=20260921-home-intent-lock"></script>
   <script defer src="features/ui/platform-entry-controller.js?v=20261005-entry-paint"></script>
   <script defer src="features/ui/scene-studio-startup.js?v=20261102-studio2"></script>
   <script defer src="features/theory/theory-practice-context.js?v=20260825-theory-context"></script>
-  <script defer src="features/course/course-model.js"></script>
+  <script defer src="features/course/course-model.js?v=20261203-steps"></script>
   <script defer src="features/course/course-service.js"></script>
   <script defer src="features/course/activity-logger.js?v=20260911-admin-history-cleanup"></script>
   <script defer src="features/villages/village-model.js?v=20260907-practice-catalog"></script>
@@ -383,7 +391,7 @@
   <script defer src="features/geoprocessing/village-preview.js?v=20260926-aoi-draft-order"></script>
   <script defer src="features/geoprocessing/geoprocessing-result-layers.js?v=20260926-aoi-draft-order"></script>
   <script defer src="features/geoprocessing/geoprocessing-panel.js?v=20261105-processing-repair2"></script>
-  <script defer src="features/ui/course-workbench.js?v=20261007-wait-chain2"></script>
+  <script defer src="features/ui/course-workbench.js?v=20261203-steps"></script>
   <script defer src="features/survey/survey-review-model.js?v=20261029-object-details"></script>
   <script defer src="features/survey/survey-activity-model.js?v=20260908-survey-markers"></script>
   <script defer src="features/survey/survey-review-client.js?v=20261029-survey-models"></script>
@@ -440,7 +448,7 @@
   <script defer src="features/data/platform-services.js"></script>
   <script defer src="features/object-collaboration/object-interviews.js?v=20261104-interviews"></script>
   <script defer src="features/data/village-basemap-tiles.js?v=20261125-v2"></script>
-  <script defer src="app.js?v=20261125-shenjing-tiles"></script>
+  <script defer src="app.js?v=20261203-workspace"></script>
   <!-- 自定义确认弹窗模板：替代浏览器原生 confirm，由 JS 控制显示和按钮回调 -->
   <div id="customConfirmModal" class="custom-modal-overlay is-hidden">
     <div class="custom-modal">

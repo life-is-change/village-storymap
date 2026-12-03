@@ -7,9 +7,9 @@ const root = path.resolve(__dirname, '../..');
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
 
-test('top workspace bar keeps class discussion while problem reporting lives in settings', () => {
+test('top workspace bar leaves class discussion and problem reporting in settings', () => {
   assert.doesNotMatch(html, /id="reportProblemBtn"/);
-  assert.match(html, /id="classDiscussionBtn"/);
+  assert.doesNotMatch(html, /id="classDiscussionBtn"/);
   assert.match(app, /data-community-action="report-point"/);
   assert.doesNotMatch(app, /data-community-action="discussion"/);
   assert.match(app, /focusCommunityMessageComposer/);
@@ -21,8 +21,7 @@ test('problem entry requires a map location while ordinary discussion remains av
   assert.match(app, /data-community-action="report-point"[\s\S]*startCommunityTaskReport\(\{\s*requireLocation:\s*true\s*\}\)/);
 });
 
-test('class discussion entry opens the existing discussion area', () => {
-  assert.match(app, /classDiscussionBtn[\s\S]*isCommunityExpanded\s*=\s*true/);
-  assert.match(app, /classDiscussionBtn[\s\S]*setProjectSettingsOpen\(true\)/);
-  assert.match(app, /classDiscussionBtn[\s\S]*communityMessageBoard/);
+test('the settings button above refresh presents a discussion indicator', () => {
+  assert.match(html, /id="projectSettingsBtn"[\s\S]*id="projectSettingsUnread"[\s\S]*id="btnRefreshCommunityTask"/);
+  assert.match(app, /function updateDiscussionUnread/);
 });

@@ -317,6 +317,7 @@ body.landing-only-mode .detail-panel {
 #mapScaleBar,
 #recenterBtn,
 #btnRefreshCommunityTask,
+#projectSettingsBtn,
 #modelViewModeSwitch,
 #measure3dBtn,
 #reality3dToggleBtn,
@@ -328,7 +329,9 @@ body.landing-only-mode .detail-panel {
 #plan2dView.content-view.active ~ #measure2dBtn,
 #plan2dView.content-view.active ~ #mapScaleBar,
 #plan2dView.content-view.active ~ #recenterBtn,
-#plan2dView.content-view.active ~ #btnRefreshCommunityTask {
+#plan2dView.content-view.active ~ #btnRefreshCommunityTask,
+#plan2dView.content-view.active ~ #projectSettingsBtn,
+.center-panel:has(#model3dView.content-view.active) > #projectSettingsBtn {
   display: flex;
 }
 
@@ -2462,6 +2465,36 @@ body.landing-only-mode .home-landing-frame {
   bottom: 110px;
 }
 
+.map-settings-btn {
+  bottom: 158px;
+}
+
+.map-settings-btn[aria-expanded="true"] {
+  color: #fff;
+  background: #28603c;
+}
+
+.settings-unread-badge {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 3px;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  border: 1px solid #fff;
+  border-radius: 999px;
+  background: #bd242c;
+  color: #fff;
+  font: 700 10px/1 system-ui, sans-serif;
+}
+
+.settings-unread-badge[hidden] {
+  display: none;
+}
+
 .map-scale-bar {
   position: absolute;
   right: 66px;
@@ -3693,6 +3726,7 @@ body.scene-studio-active .detail-panel,
 body.scene-studio-active #rightPanelToggleBtn,
 body.scene-studio-active .workspace-context-bar,
 body.scene-studio-active .project-settings-drawer,
+body.scene-studio-active #projectSettingsBtn,
 body.scene-studio-active .map-floating-controls,
 body.scene-studio-active #measure3dBtn,
 body.scene-studio-active #recenter3dBtn {
@@ -6244,82 +6278,60 @@ body.map-view-active .course-task-sidebar {
 }
 
 .course-task-rail-item {
-  width: 50px;
-  height: 54px;
-  flex: 0 0 54px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: 0;
-  border-radius: 14px;
-  background: transparent;
-  color: #6c7771;
   position: relative;
+  width: 100%;
+  max-width: 58px;
+  min-height: 52px;
+  flex: 0 0 auto;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 4px;
+  padding: 4px 0;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: #475b50;
   cursor: pointer;
-  transition: color 0.16s ease, background-color 0.16s ease, transform 0.16s ease;
 }
 
 .course-task-rail-item:hover {
-  color: #1e8350;
   background: #effaf3;
-  transform: translateY(-1px);
 }
 
 .course-task-rail-item.is-active {
-  color: #0aaa67;
-  background: #dcf9e7;
-}
-
-.course-task-rail-item.is-complete {
-  color: #2f7a45;
-}
-
-.course-task-rail-icon {
-  width: 25px;
-  height: 25px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.8;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+  color: #185d39;
+  background: #def5e7;
+  border-color: #9ed9b6;
 }
 
 .course-task-rail-number {
+  min-width: 18px;
+  height: 18px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #e9efeb;
+  font: 700 11px/1 system-ui, sans-serif;
+}
+
+.course-task-rail-item.is-active .course-task-rail-number {
+  background: #28603c;
+  color: #fff;
+}
+
+.course-task-rail-label {
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.course-task-rail-complete {
   position: absolute;
-  right: 5px;
-  bottom: 4px;
-  min-width: 16px;
-  height: 16px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 999px;
-  background: #eef2ef;
-  color: #68766e;
-  font-size: 9px;
-  font-weight: 800;
-}
-
-.course-task-rail-item.is-active .course-task-rail-number,
-.course-task-rail-item.is-complete .course-task-rail-number {
-  background: #18b66f;
-  color: #ffffff;
-}
-
-.course-task-rail-state {
-  position: absolute;
-  left: 3px;
-  top: 50%;
-  width: 3px;
-  height: 0;
-  border-radius: 999px;
-  background: #18b66f;
-  transform: translateY(-50%);
-  transition: height 0.16s ease;
-}
-
-.course-task-rail-item.is-active .course-task-rail-state {
-  height: 26px;
+  top: 4px;
+  right: 4px;
+  color: #256442;
+  font-size: 11px;
 }
 
 .course-task-drawer {
@@ -6959,7 +6971,7 @@ body.map-view-active .course-task-sidebar {
 
 .workspace-context-bar {
   --workspace-identity-display: flex;
-  --workspace-grid-columns: auto minmax(64px, 82px) minmax(96px, 132px) minmax(118px, 1fr) auto auto minmax(72px, auto) auto auto;
+  --workspace-grid-columns: auto minmax(64px, 82px) minmax(96px, 132px) minmax(118px, 1fr) auto auto minmax(72px, auto);
   --workspace-action-label-display: inline-flex;
   display: none;
   position: fixed;
@@ -7155,109 +7167,95 @@ body.map-view-active .workspace-context-bar {
   white-space: nowrap;
 }
 
-.workspace-settings-btn {
-  min-height: 36px;
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  border: 1px solid rgba(31, 83, 50, 0.14);
-  border-radius: 10px;
-  padding: 0 12px;
-  color: #285f3d;
-  background: #f1f8f3;
-  font-weight: 700;
-  cursor: pointer;
-  flex: 0 0 auto;
-  white-space: nowrap;
-}
-
-.workspace-action-btn span,
-.workspace-settings-btn span {
+.workspace-action-btn span {
   display: var(--workspace-action-label-display, inline-flex);
 }
 
 .main-layout.mode-map.course-task-expanded:not(.mode-map-left-collapsed).mode-map-right-collapsed .workspace-context-bar {
   --workspace-identity-display: none;
-  --workspace-grid-columns: auto minmax(88px, 120px) minmax(112px, 1fr) auto auto minmax(68px, auto) auto auto;
+  --workspace-grid-columns: auto minmax(88px, 120px) minmax(112px, 1fr) auto auto minmax(68px, auto);
   --workspace-action-label-display: inline-flex;
 }
 
 .main-layout.mode-map.mode-map-left-collapsed:not(.mode-map-right-collapsed) .workspace-context-bar {
   --workspace-identity-display: flex;
-  --workspace-grid-columns: auto minmax(64px, 82px) minmax(96px, 132px) minmax(118px, 1fr) auto auto minmax(72px, auto) auto auto;
+  --workspace-grid-columns: auto minmax(64px, 82px) minmax(96px, 132px) minmax(118px, 1fr) auto auto minmax(72px, auto);
   --workspace-action-label-display: inline-flex;
 }
 
 .main-layout.mode-map.course-task-expanded:not(.mode-map-left-collapsed):not(.mode-map-right-collapsed) .workspace-context-bar {
   --workspace-identity-display: none;
-  --workspace-grid-columns: auto minmax(88px, 112px) minmax(108px, 1fr) auto auto minmax(68px, auto) auto auto;
+  --workspace-grid-columns: auto minmax(88px, 112px) minmax(108px, 1fr) auto auto minmax(68px, auto);
   --workspace-action-label-display: none;
 }
 
 .main-layout.mode-map.mode-map-left-collapsed.mode-map-right-collapsed .workspace-context-bar {
   --workspace-identity-display: flex;
-  --workspace-grid-columns: auto minmax(64px, 82px) minmax(96px, 132px) minmax(118px, 1fr) auto auto minmax(72px, auto) auto auto;
+  --workspace-grid-columns: auto minmax(64px, 82px) minmax(96px, 132px) minmax(118px, 1fr) auto auto minmax(72px, auto);
   --workspace-action-label-display: inline-flex;
 }
 
 .workspace-context-bar.is-managed-village {
-  --workspace-grid-columns: auto minmax(64px, 82px) minmax(96px, 132px) minmax(118px, 1fr) auto minmax(72px, auto) auto auto;
+  --workspace-grid-columns: auto minmax(64px, 82px) minmax(96px, 132px) minmax(118px, 1fr) auto minmax(72px, auto);
 }
 
 .main-layout.mode-map.course-task-expanded:not(.mode-map-left-collapsed) .workspace-context-bar.is-managed-village {
-  --workspace-grid-columns: auto minmax(88px, 112px) minmax(108px, 1fr) auto minmax(68px, auto) auto auto;
-}
-
-.workspace-settings-btn:hover,
-.workspace-settings-btn[aria-expanded="true"] {
-  color: #ffffff;
-  background: #2f792f;
+  --workspace-grid-columns: auto minmax(88px, 112px) minmax(108px, 1fr) auto minmax(68px, auto);
 }
 
 .project-settings-drawer {
-  position: fixed;
-  top: 90px;
-  bottom: 16px;
-  left: calc(var(--course-task-width) + var(--left-panel-width) + 16px);
-  width: min(320px, calc(100vw - var(--course-task-width) - var(--left-panel-width) - var(--right-panel-width) - 40px));
+  position: absolute;
+  bottom: 206px;
+  right: 14px;
+  width: min(320px, calc(100% - 28px));
+  max-height: calc(100% - 296px);
   z-index: 31;
   display: flex;
   flex-direction: column;
-  border: 1px solid rgba(31, 83, 50, 0.12);
+  border: 1px solid #d6e3d9;
   border-radius: 16px;
-  background: rgba(250, 252, 251, 0.98);
-  box-shadow: 0 18px 44px rgba(20, 54, 34, 0.2);
+  background: #fcfefc;
+  box-shadow: 0 14px 36px rgba(20, 54, 34, 0.2);
   opacity: 0;
   visibility: hidden;
-  transform: translateX(-14px);
+  transform: translateY(6px);
   pointer-events: none;
-  transition: opacity 0.2s ease, transform 0.2s ease, visibility 0.2s ease, left 0.3s ease;
+  transition: opacity 0.18s ease, transform 0.18s ease, visibility 0.18s ease;
+}
+
+#model3dView.content-view.active ~ #projectSettingsBtn {
+  bottom: 110px;
+}
+
+@media (max-height: 530px) {
+  .center-panel .project-settings-drawer {
+    right: 62px;
+    bottom: 14px;
+    width: min(320px, calc(100% - 74px));
+    max-height: calc(100% - 96px);
+  }
 }
 
 .project-settings-drawer.is-open {
   opacity: 1;
   visibility: visible;
-  transform: translateX(0);
+  transform: translateY(0);
   pointer-events: auto;
 }
 
 .project-settings-drawer > header {
-  min-height: 66px;
+  min-height: 52px;
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 12px 16px;
+  padding: 8px 14px;
   border-bottom: 1px solid rgba(31, 83, 50, 0.09);
 }
 
-.project-settings-drawer > header span {
-  color: #748179;
-  font-size: 11px;
-}
-
 .project-settings-drawer > header h2 {
-  margin: 2px 0 0;
+  margin: 0;
   color: #193e2a;
   font-size: 18px;
 }
@@ -7275,8 +7273,28 @@ body.map-view-active .workspace-context-bar {
 
 .project-settings-body {
   min-height: 0;
-  flex: 1;
-  overflow: hidden;
+  padding: 6px 10px 10px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.project-settings-body .menu-l1-header {
+  min-height: 40px;
+  color: #284b39;
+  cursor: pointer;
+}
+
+.project-settings-body .menu-l1-header[aria-expanded="true"] {
+  background: #e8f4eb;
+}
+
+.project-settings-body .menu-l1-header:focus-visible {
+  outline: 2px solid #28603c;
+  outline-offset: -2px;
+}
+
+.settings-extra-section[hidden] {
+  display: none;
 }
 
 .render-quality-setting {
@@ -7315,25 +7333,11 @@ body.map-view-active .workspace-context-bar {
 }
 
 .project-settings-body .space-list-panel {
-  height: 100%;
-  overflow-y: auto;
+  overflow: visible;
 }
 
 .detail-panel .panel-header {
   padding-top: 24px;
-}
-
-@container workspace (max-width: 1150px) {
-  .workspace-settings-btn {
-    width: 36px;
-    min-width: 36px;
-    padding: 0;
-    justify-content: center;
-  }
-
-  .workspace-settings-btn span {
-    display: none;
-  }
 }
 
 @container workspace (max-width: 920px) {
@@ -7428,8 +7432,7 @@ body.map-view-active .workspace-context-bar {
     font-size: 12px;
   }
 
-  .workspace-action-btn,
-  .workspace-settings-btn {
+  .workspace-action-btn {
     width: 32px;
     min-width: 32px;
     min-height: 32px;
@@ -7465,11 +7468,6 @@ body.map-view-active .workspace-context-bar {
     display: none;
   }
 
-  .project-settings-drawer {
-    left: 80px;
-    right: 12px;
-    width: auto;
-  }
 }
 /* Individual figure-ground production */
 .geoprocessing-panel {

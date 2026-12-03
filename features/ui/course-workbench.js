@@ -34,19 +34,15 @@
     });
   }
 
-  function renderStageIcon(stageKey) {
-    const paths = {
-      group_join: '<circle cx="9" cy="8" r="3"></circle><circle cx="17" cy="9" r="2.5"></circle><path d="M3.5 19c.6-3.2 2.5-5 5.5-5s4.9 1.8 5.5 5"></path><path d="M14.5 14.5c2.8-.3 4.8 1.2 5.5 4.5"></path>',
-      learning: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H11v16H6.5A2.5 2.5 0 0 0 4 21.5z"></path><path d="M20 5.5A2.5 2.5 0 0 0 17.5 3H13v16h4.5a2.5 2.5 0 0 1 2.5 2.5z"></path>',
-      figure_ground: '<path d="M4 5h16v14H4z"></path><path d="m4 15 5-5 4 4 3-3 4 4"></path><path d="M8 7h.01"></path>',
-      survey: '<path d="M4 7h4l1.5-2h5L16 7h4v11H4z"></path><circle cx="12" cy="12.5" r="3"></circle>',
-      diagnosis: '<path d="M12 3 3.5 19h17z"></path><path d="M12 9v4"></path><circle cx="12" cy="16.5" r=".7" fill="currentColor" stroke="none"></circle>',
-      design: '<path d="m4 20 4.2-1 10.9-10.9a2.1 2.1 0 0 0-3-3L5.2 16z"></path><path d="m14.7 6.5 3 3"></path>',
-      review: '<path d="M4 4h16v12H8l-4 4z"></path><path d="m9 10 2 2 4-4"></path>',
-      submission: '<path d="M7 4h10v3h3v14H4V7h3z"></path><path d="M9 4h6v4H9z"></path><path d="m8 14 2.5 2.5L16 11"></path>'
-    };
-    return `<svg class="course-task-rail-icon" viewBox="0 0 24 24" aria-hidden="true">${paths[stageKey] || paths.submission}</svg>`;
-  }
+  const stageLabels = {
+    group_join: "加入小组",
+    learning: "学习准备",
+    figure_ground: "图底生产",
+    survey: "调研校核",
+    diagnosis: "现状诊断",
+    design: "场景设计",
+    submission: "成果提交"
+  };
 
   function renderTaskNavigation({ course = DEFAULT_COURSE, completedTaskIds = [], activeTaskId = "" }) {
     const activeTask = (course.tasks || []).find((task) => task.id === activeTaskId);
@@ -54,7 +50,7 @@
       .map((stage) => {
         const stageTaskId = stage.taskIds?.[0] || "";
         const isActive = activeTask?.stageKey === stage.key;
-        const stateClass = stage.complete ? " is-complete" : isActive ? " is-active" : "";
+        const stateClass = (isActive ? " is-active" : "") + (stage.complete ? " is-complete" : "");
         const stateText = stage.complete ? "已完成" : isActive ? "进行中" : "待完成";
         return `
           <button
@@ -63,11 +59,12 @@
             data-course-task-id="${escapeHtml(stageTaskId)}"
             data-stage-kind="${escapeHtml(stage.kind || "practice")}"
             aria-label="${stage.index + 1}. ${escapeHtml(stage.title)}，${stateText}"
+            ${isActive ? 'aria-current="step"' : ""}
             title="${stage.index + 1}. ${escapeHtml(stage.title)}"
           >
-            ${renderStageIcon(stage.key)}
-            <span class="course-task-rail-number">${stage.complete ? "✓" : stage.index + 1}</span>
-            <span class="course-task-rail-state" aria-hidden="true"></span>
+            <span class="course-task-rail-number" aria-hidden="true">${stage.index + 1}</span>
+            <span class="course-task-rail-label">${escapeHtml(stageLabels[stage.key] || stage.title)}</span>
+            ${stage.complete ? '<span class="course-task-rail-complete" aria-hidden="true">✓</span>' : ""}
           </button>
         `;
       })

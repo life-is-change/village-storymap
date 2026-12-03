@@ -1,14 +1,11 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
-import { VillageMapSection } from '@/features/village-map/VillageMapSection';
-import { DEFAULT_VILLAGE_ID, VILLAGES, getVillageById, mergeRuntimeVillages } from '@/features/village-map/village-data.js';
+import { DEFAULT_VILLAGE_ID, VILLAGES, mergeRuntimeVillages } from '@/features/village-map/village-data.js';
 import { readHomeContext, writeHomeContext } from '@/features/village-map/home-context-cache.js';
 import { overviewStats, CASE_STUDIES } from '@/features/village-map/platform-overview.js';
 import { buildTheoryPracticeMessage, getTheoryTaskStatus, resolveTheoryPracticeOpened } from '@/features/theory/theory-practice.js';
 import { 
-  MapPin, 
   BookOpen, 
-  AlertTriangle, 
   Compass, 
   ArrowRight,
   ArrowUp,
@@ -21,7 +18,6 @@ import {
   Menu,
   X,
   Trees,
-  Home,
   Leaf,
   MessageSquareText,
   ShieldCheck
@@ -281,7 +277,6 @@ function App() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [showBackTop, setShowBackTop] = useState(false);
   const [selectedVillageId, setSelectedVillageId] = useState(initialVillageId);
-  const [villages, setVillages] = useState(initialVillages);
   const [platformStats, setPlatformStats] = useState(null);
   const [activeLessonId, setActiveLessonId] = useState<string | null>(null);
   const [currentLessonStep, setCurrentLessonStep] = useState('intro');
@@ -302,7 +297,6 @@ function App() {
 
   const activeLesson = lessons.find((lesson) => lesson.id === activeLessonId);
   const activeStep = activeLesson?.steps.find((step) => step.id === currentLessonStep) || activeLesson?.steps[0];
-  const selectedVillage = getVillageById(selectedVillageId, villages);
 
   useEffect(() => {
     const handleMessage = (event: MessageEvent) => {
@@ -323,7 +317,6 @@ function App() {
         const nextSelectedVillageId = nextVillages.some((village) => village.id === preferredId)
           ? preferredId
           : nextVillages[0].id;
-        setVillages(nextVillages);
         setSelectedVillageId(nextSelectedVillageId);
         writeHomeContext(localStorage, { villages: nextVillages, selectedVillageId: nextSelectedVillageId });
         return;
@@ -778,7 +771,7 @@ function App() {
             </div>
 
             {/* Desktop Navigation */}
-            <div className="home-nav-list hidden md:flex items-center justify-center gap-10">
+            <div className="home-nav-list hidden lg:flex items-center justify-center gap-2 xl:gap-5">
               <button
                 onClick={() => scrollToSection('platform-guide')}
                 className={`home-nav-link text-sm font-medium transition-colors hover:opacity-80 ${
@@ -795,6 +788,14 @@ function App() {
               >
                 理论学习
               </button>
+              <button
+                onClick={() => scrollToSection('case-studies')}
+                className={`home-nav-link text-sm font-medium transition-colors hover:opacity-80 ${
+                  isScrolled ? 'text-gray-700' : 'text-white/90'
+                }`}
+              >
+                案例学习
+              </button>
               <button 
                 onClick={() => scrollToSection('practice')}
                 className={`home-nav-link text-sm font-medium transition-colors hover:opacity-80 ${
@@ -806,7 +807,7 @@ function App() {
             </div>
 
             {/* Auth Buttons */}
-            <div className="hidden md:flex items-center gap-3">
+            <div className="hidden lg:flex items-center gap-3">
               {authState.isLoggedIn ? (
                 <>
                   {authState.role === 'admin' && (
@@ -858,7 +859,7 @@ function App() {
 
             {/* Mobile Menu Button */}
             <button 
-              className="md:hidden p-2"
+              className="lg:hidden p-2"
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
             >
               {isMobileMenuOpen ? (
@@ -872,7 +873,7 @@ function App() {
 
         {/* Mobile Menu */}
         {isMobileMenuOpen && (
-          <div className="md:hidden glass mt-3 mx-4 rounded-2xl shadow-xl p-4 animate-slide-up">
+          <div className="lg:hidden glass mt-3 mx-4 rounded-2xl shadow-xl p-4 animate-slide-up">
             <div className="flex flex-col gap-3">
               <button
                 onClick={() => scrollToSection('platform-guide')}
@@ -885,6 +886,12 @@ function App() {
                 className="text-left px-4 py-3 rounded-xl hover:bg-green-50 text-gray-700 font-medium transition-colors"
               >
                 理论学习
+              </button>
+              <button
+                onClick={() => scrollToSection('case-studies')}
+                className="text-left px-4 py-3 rounded-xl hover:bg-green-50 text-gray-700 font-medium transition-colors"
+              >
+                案例学习
               </button>
               <button 
                 onClick={() => scrollToSection('practice')}
@@ -1116,114 +1123,32 @@ function App() {
         </div>
       </section>
 
-      {/* Practice Section */}
-      <section id="practice" className="py-24 px-4 sm:px-6 lg:px-8">
+      <section id="case-studies" className="scroll-mt-16 bg-green-50/60 px-4 py-20 sm:px-6 lg:px-8" aria-labelledby="case-studies-title">
         <div className="max-w-7xl mx-auto">
-          <div className="text-center mb-12">
-            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-green-100 text-green-700 mb-6">
-              <Home className="w-4 h-4" />
-              <span className="text-sm font-medium">开始实践</span>
-            </div>
-            <h2 className="text-3xl sm:text-4xl font-bold text-gray-800 mb-4">
-              选择村庄，了解现状并识别问题
-            </h2>
-            <p className="text-gray-600 max-w-2xl mx-auto">
-              村庄选择将同步更新地图、村庄现状与现状问题，为后续规划实践提供统一信息基础
-            </p>
+          <h2 id="case-studies-title" className="text-3xl sm:text-4xl font-bold text-gray-800">案例学习</h2>
+          <div className="mt-8 grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            {CASE_STUDIES.map(item=><a key={item.url} href={item.url} target="_blank" rel="noopener noreferrer" className="group flex flex-col rounded-2xl bg-white/85 border border-green-100 p-6 transition hover:shadow-lg hover:border-green-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-green-600">
+              <span className="self-start text-xs font-medium text-green-700 bg-green-50 rounded-full px-3 py-1">{item.tag}</span>
+              <h3 className="mt-4 text-lg font-semibold text-gray-800 leading-7">{item.title}</h3>
+              <p className="mt-3 text-sm text-gray-600 leading-6">{item.description}</p>
+              <p className="mt-auto pt-5 text-xs text-gray-500">{item.source}</p>
+              <span className="mt-4 inline-flex items-center gap-2 text-sm font-medium text-green-700">查看案例<ArrowRight className="w-4 h-4" /></span>
+            </a>)}
           </div>
+        </div>
+      </section>
 
-          <VillageMapSection
-            selectedVillageId={selectedVillageId}
-            onVillageChange={setSelectedVillageId}
-            villages={villages}
-          />
-
-          <div id="village-status" className="mt-20 scroll-mt-24">
-            <div className="mb-8 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-              <div>
-                <div className="mb-3 inline-flex items-center gap-2 text-sm font-semibold text-green-700">
-                  <MapPin className="h-4 w-4" />
-                  村庄现状
-                </div>
-                <h3 className="text-2xl sm:text-3xl font-bold text-gray-800">{selectedVillage.name}现状概览</h3>
-              </div>
-              <p className="max-w-xl text-sm leading-6 text-gray-500">以下内容随上方村庄选择同步切换。</p>
-            </div>
-            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {selectedVillage.statusItems.map((item) => (
-                <article key={item.title} className="group p-8 rounded-3xl bg-white/70 backdrop-blur-sm border border-green-100 hover:bg-white hover:shadow-xl transition-all duration-300">
-                  <div className="w-14 h-14 rounded-2xl bg-green-100 flex items-center justify-center mb-6 group-hover:bg-green-600 transition-colors">
-                    <MapPin className="w-7 h-7 text-green-600 group-hover:text-white transition-colors" />
-                  </div>
-                  <h4 className="text-xl font-semibold text-gray-800 mb-3">{item.title}</h4>
-                  <p className="text-gray-600 leading-7">{item.desc}</p>
-                </article>
-              ))}
-            </div>
-          </div>
-
-          <div id="current-issues" className="mt-20 scroll-mt-24">
-            <div className="mb-8">
-              <div className="mb-3 inline-flex items-center gap-2 text-sm font-semibold text-amber-700">
-                <AlertTriangle className="h-4 w-4" />
-                现状问题
-              </div>
-              <h3 className="text-2xl sm:text-3xl font-bold text-gray-800">{selectedVillage.name}发展问题识别</h3>
-            </div>
-            <div className="grid md:grid-cols-2 gap-6">
-              {selectedVillage.issueItems.map((item) => (
-                <article key={item.title} className="flex items-start gap-4 p-6 rounded-2xl bg-white/70 backdrop-blur-sm border border-amber-100 hover:shadow-lg transition-all">
-                  <div className="w-12 h-12 rounded-xl bg-amber-100 flex items-center justify-center flex-shrink-0">
-                    <AlertTriangle className="w-6 h-6 text-amber-600" />
-                  </div>
-                  <div>
-                    <h4 className="text-lg font-semibold text-gray-800 mb-2">{item.title}</h4>
-                    <p className="text-gray-600 leading-7">{item.desc}</p>
-                  </div>
-                </article>
-              ))}
-            </div>
-          </div>
-
-          <section className="mt-20" aria-labelledby="case-studies-title">
-            <div className="inline-flex items-center gap-2 text-green-700 font-semibold mb-3"><BookOpen className="w-5 h-5" />规划案例集</div>
-            <h3 id="case-studies-title" className="text-2xl sm:text-3xl font-bold text-gray-800">从案例中寻找设计启发</h3>
-            <p className="mt-3 text-gray-600">结合当前村庄的调查结果，比较空间组织、公共服务与实施方式。</p>
-            <div className="mt-8 grid md:grid-cols-3 gap-6">
-              {CASE_STUDIES.map(item=><a key={item.url} href={item.url} target="_blank" rel="noopener noreferrer" className="group rounded-2xl bg-white/85 border border-green-100 p-6 transition hover:shadow-lg hover:border-green-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-green-600">
-                <span className="text-xs font-medium text-green-700 bg-green-50 rounded-full px-3 py-1">{item.tag}</span>
-                <h4 className="mt-4 text-lg font-semibold text-gray-800 leading-7">{item.title}</h4>
-                <p className="mt-3 text-sm text-gray-600 leading-6">{item.description}</p>
-                <p className="mt-5 text-xs text-gray-500">{item.source}</p>
-                <span className="mt-4 inline-flex items-center gap-2 text-sm font-medium text-green-700">阅读案例<ArrowRight className="w-4 h-4" /></span>
-              </a>)}
-            </div>
-          </section>
-
-          <div className="relative mt-20 overflow-hidden rounded-3xl bg-gradient-hero p-12 sm:p-16 text-center">
-            {/* Background Decoration */}
-            <div className="absolute inset-0 opacity-10">
-              <div className="absolute top-0 left-0 w-64 h-64 bg-white rounded-full blur-3xl -translate-x-1/2 -translate-y-1/2" />
-              <div className="absolute bottom-0 right-0 w-64 h-64 bg-emerald-300 rounded-full blur-3xl translate-x-1/2 translate-y-1/2" />
-            </div>
-
-            <div className="relative z-10">
-              <h2 className="text-3xl sm:text-4xl font-bold text-white mb-4">
-                准备好开始规划了吗？
-              </h2>
-              <p className="text-white/80 text-lg mb-8 max-w-xl mx-auto">
-                加入我们的互动平台，开启您的村庄规划之旅，共同打造美好乡村
-              </p>
-              <Button 
-                size="lg"
-                className="gap-3 bg-white text-green-700 hover:bg-gray-100 shadow-xl text-lg px-10 py-6 rounded-xl font-semibold"
-                onClick={requestEnterPlatform}
-              >
-                立即进入平台
-                <ArrowRight className="w-5 h-5" />
-              </Button>
-            </div>
-          </div>
+      <section id="practice" className="scroll-mt-16 px-4 py-20 sm:px-6 lg:px-8" aria-labelledby="practice-title">
+        <div className="mx-auto max-w-7xl rounded-3xl bg-gradient-hero px-6 py-12 text-center sm:p-16">
+          <h2 id="practice-title" className="mb-6 text-3xl font-bold text-white sm:text-4xl">开始实践</h2>
+          <Button
+            size="lg"
+            className="gap-3 rounded-xl bg-white px-8 py-6 text-lg font-semibold text-green-700 shadow-xl hover:bg-gray-100"
+            onClick={requestEnterPlatform}
+          >
+            立即进入平台
+            <ArrowRight className="w-5 h-5" />
+          </Button>
         </div>
       </section>
 
@@ -1295,6 +1220,7 @@ function App() {
               <ul className="space-y-2 text-gray-400">
                 <li><button onClick={() => scrollToSection('platform-guide')} className="hover:text-white transition-colors">平台说明</button></li>
                 <li><button onClick={() => scrollToSection('theory-learning')} className="hover:text-white transition-colors">理论学习</button></li>
+                <li><button onClick={() => scrollToSection('case-studies')} className="hover:text-white transition-colors">案例学习</button></li>
                 <li><button onClick={() => scrollToSection('practice')} className="hover:text-white transition-colors">开始实践</button></li>
               </ul>
             </div>

@@ -9,7 +9,7 @@ const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
 const css = fs.readFileSync(path.join(root, 'style.css'), 'utf8');
 
 test('space tools are presented before problems and discussion', () => {
-  assert.ok(panel.indexOf('>空间工具<') < panel.indexOf('>问题与留言<'));
+  assert.ok(panel.indexOf('renderSection("tools"') < panel.indexOf('renderSection("community"'));
 });
 
 test('settings keeps problem marking above an inline class discussion composer', () => {
@@ -22,8 +22,8 @@ test('settings keeps problem marking above an inline class discussion composer',
   assert.match(app, /report-point[\s\S]*startCommunityTaskReport\(\{\s*requireLocation:\s*true\s*\}\)/);
 });
 
-test('top class discussion entry focuses the inline composer', () => {
-  assert.match(app, /classDiscussionBtn[\s\S]*focusCommunityMessageComposer/);
+test('settings loads discussions when the corresponding section opens', () => {
+  assert.match(app, /function setProjectSettingsSection[\s\S]*section === "community"[\s\S]*refreshCommunityMessageBoard/);
 });
 
 test('project settings drawer uses a compact desktop width', () => {

@@ -137,7 +137,7 @@ test("platform wires admin scene uploads to personal scope", () => {
   assert.match(app, /groupId:\s*context\.groupId/);
 });
 
-test("task navigation is an icon rail with accessible stage names", () => {
+test("task navigation shows seven labeled steps with accessible stage names", () => {
   const html = renderTaskNavigation({
     course: DEFAULT_COURSE,
     completedTaskIds: ["join-group", "learning-ready"],
@@ -148,7 +148,8 @@ test("task navigation is an icon rail with accessible stage names", () => {
   assert.match(html, /course-task-rail-item is-active/);
   assert.match(html, /aria-label="3\. 图底生产，待完成"/);
   assert.match(html, /aria-label="4\. 调研采集与现状校核，进行中"/);
-  assert.match(html, /course-task-rail-icon/);
+  assert.match(html, /class="course-task-rail-label">场景设计</);
+  assert.match(html, /aria-current="step"/);
   assert.doesNotMatch(html, /course-task-nav-copy/);
   assert.equal((html.match(/data-stage-kind="preparation"/g) || []).length, 2);
   assert.equal((html.match(/data-stage-kind="practice"/g) || []).length, 5);
@@ -197,7 +198,7 @@ test("geoprocessing workbench scripts request their verified cache-busting relea
     "geoprocessing-panel.js",
     "course-workbench.js"
   ]) {
-    const expectedVersion = script === "course-workbench.js" ? "20261007-wait-chain2" : script === "geoprocessing-context.js" ? "20261105-processing-repair" : script === "geoprocessing-panel.js" ? "20261105-processing-repair2" : version;
+    const expectedVersion = script === "course-workbench.js" ? "20261203-steps" : script === "geoprocessing-context.js" ? "20261105-processing-repair" : script === "geoprocessing-panel.js" ? "20261105-processing-repair2" : version;
     assert.match(html, new RegExp(`${script.replace(".", "\\.")}\\?v=${expectedVersion}`));
   }
 });
@@ -246,9 +247,9 @@ test("remote space sync treats an empty server result as authoritative and prese
 test("personal space reliability scripts share a cache-busting release version", () => {
   const html = fs.readFileSync(path.join(__dirname, "../../index.html"), "utf8");
   const version = "20260810-platform-fix";
+  assert.match(html, /space-panel-events\.js\?v=20261203-settings/);
 
   for (const script of [
-    "space-panel-events.js",
     "personal-space-client.js",
     "personal-layer-versions.js",
     "overlay-renderer.js"

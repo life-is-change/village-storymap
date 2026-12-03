@@ -9,8 +9,20 @@
     contours: `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8c3-2 5 2 8 0s5-2 8 0 5 2 6 0M2 16c3-2 5 2 8 0s5-2 8 0 5 2 6 0"></path></svg>`
   };
 
-  function renderToggleTriangle(expanded) {
-    return `<svg class="toggle-triangle ${expanded ? "expanded" : ""}" viewBox="0 0 24 24" width="12" height="12" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>`;
+  function renderSection(key, title, body, { section, className = "" } = {}) {
+    const expanded = section === key;
+    return `
+      <section class="menu-tree-section is-expandable ${className}">
+        <button class="menu-l1-header" type="button" data-settings-section="${key}"
+                aria-controls="settings-${key}" aria-expanded="${expanded}">
+          <span class="toggle-triangle ${expanded ? "expanded" : ""}" aria-hidden="true">▶</span>
+          <span class="menu-l1-title">${title}</span>
+        </button>
+        <div id="settings-${key}" class="menu-l1-body ${expanded ? "is-expanded" : ""}" data-collapsible-body ${expanded ? "" : "inert"}>
+          <div class="menu-indent">${body}</div>
+        </div>
+      </section>
+    `;
   }
 
   const api = {
@@ -217,122 +229,54 @@
         `
         : "";
 
-      // ===== 图层控制（统一工作区中始终可见） =====
-      const layersControlHtml = currentSpace.viewMode === "2d" ? `
-        <div class="menu-tree-section is-expandable">
-          <button class="menu-l1-header" type="button" data-space-options-toggle>
-            ${renderToggleTriangle(deps.getIsSpaceOptionsExpanded())}
-            <span class="menu-l1-title">图层控制</span>
-          </button>
-          <div class="menu-l1-body ${deps.getIsSpaceOptionsExpanded() ? 'is-expanded' : ''}" data-collapsible-body>
-            <div class="menu-indent">
-              ${layersHtml}
-            </div>
-          </div>
-        </div>
-      ` : `
-        <div class="menu-tree-section">
-          <div class="menu-l1-header">
-            <span class="menu-l1-title">图层控制</span>
-          </div>
-          <div class="menu-l1-body">
-            <div class="menu-indent">
-              <div class="space-3d-hint">当前为立体视图。图层仍属于同一空间，可切回平面视图调整显示组合。</div>
-            </div>
-          </div>
-        </div>
-      `;
-
-      // ===== 构建完整层级菜单 =====
+      const section = deps.getProjectSettingsSection();
       const html = `
         <div class="menu-tree">
-          ${layersControlHtml}
-
-          <!-- 2. 空间工具：先完成图层与要素操作，再进入问题讨论 -->
-          <div class="menu-tree-section is-expandable">
-            <button class="menu-l1-header" type="button" data-toolbox-toggle>
-              ${renderToggleTriangle(deps.getIsToolboxExpanded())}
-              <span class="menu-l1-title">空间工具<span class="toolbox-info-icon" title="先选择对象类型与操作工具，完成后保存编辑。">i</span></span>
-            </button>
-            <div class="menu-l1-body ${deps.getIsToolboxExpanded() ? 'is-expanded' : ''}" data-collapsible-body>
-              <div class="menu-indent">
-                ${currentSpace.viewMode === "2d"
+          ${renderSection("layers", "图层控制", shouldShowLayers ? layersHtml :
+            '<div class="space-3d-hint">切回平面视图后，可调整图层与底图。</div>', { section })}
+          ${renderSection("tools", "空间工具", `${currentSpace.viewMode === "2d"
                   ? canManageCurrentSpace
                     ? `<div id="toolboxToolbarMount"></div>`
                     : `<div class="space-permission-tip">该空间由 ${deps.escapeHtml(currentSpaceCreator || "其他账号")} 创建，你可查看图层与参与留言，但不能修改几何与属性。</div>`
                   : `<div class="space-3d-hint">3D 与 2D 使用同一空间数据。轮廓与属性编辑请切回平面视图，3D 中保留观察与方案检查。</div>`
-                }
-              </div>
-            </div>
-          </div>
-
-          <!-- 3. 问题与留言：问题点标记与班级讨论使用独立入口 -->
-          <div class="menu-tree-section is-expandable">
-            <button class="menu-l1-header" type="button" data-community-toggle>
-              ${renderToggleTriangle(deps.getIsCommunityExpanded())}
-              <span class="menu-l1-title">问题与留言<span class="toolbox-info-icon" title="标记地图问题点，或进入班级讨论查看和回复留言。">i</span></span>
-            </button>
-            <div class="menu-l1-body ${deps.getIsCommunityExpanded() ? 'is-expanded' : ''}" data-collapsible-body>
-              <div class="menu-indent">
-                <div class="community-content is-compact">
-                  <div id="communityBuildMount"></div>
-                  <div class="community-message-board" id="communityMessageBoard">
-                    <div class="community-message-board-header">
-                      <div><strong>班级讨论</strong><span>围绕调研发现交换意见</span></div>
-                    </div>
-                    <div class="community-message-composer" id="communityMessageComposer">
-                      <textarea id="communityMessageInput" rows="3" maxlength="500" placeholder="写下你的调研发现、意见或课堂讨论内容……"></textarea>
-                      <div class="community-message-composer-footer">
-                        <span>普通留言不需要选择地图位置</span>
-                        <button id="communityMessageSubmitBtn" type="button">发表留言</button>
-                      </div>
-                    </div>
-                    <div class="community-message-list" id="communityMessageList"></div>
+                }`, { section })}
+          ${renderSection("community", "问题与留言", `
+            <div class="community-content is-compact">
+              <div id="communityBuildMount"></div>
+              <div class="community-message-board" id="communityMessageBoard">
+                <div class="community-message-board-header">
+                  <div><strong>班级讨论</strong><span>围绕调研发现交换意见</span></div>
+                </div>
+                <div class="community-message-composer" id="communityMessageComposer">
+                  <textarea id="communityMessageInput" rows="3" maxlength="500" placeholder="写下你的调研发现、意见或课堂讨论内容……"></textarea>
+                  <div class="community-message-composer-footer">
+                    <span>普通留言不需要选择地图位置</span>
+                    <button id="communityMessageSubmitBtn" type="button">发表留言</button>
                   </div>
                 </div>
+                <div class="community-message-list" id="communityMessageList"></div>
               </div>
             </div>
-          </div>
-
-          <!-- 4. 版本管理：V0 不进入普通空间列表，只在这里查看和对比 -->
-          <div class="menu-tree-section is-expandable version-manager-section">
-            <button class="menu-l1-header" type="button" data-version-manager-toggle>
-              ${renderToggleTriangle(false)}
-              <span class="menu-l1-title">版本管理<span class="toolbox-info-icon" title="查看初始现状、修改历史，并由管理员或教师冻结正式校核版本。">i</span></span>
-            </button>
-            <div class="menu-l1-body" data-collapsible-body>
-              <div class="menu-indent">
-                ${isPersonalSpace ? `
-                  <div class="version-manager-actions personal-version-help">
-                    <span>${window.VillageBusinessServices?.mode === 'aliyun' ? '查看图底成果历史，选择成果应用到个人体验空间。' : '切换当前版本、叠加旧版本或删除不再需要的旧版本。'}</span>
-                  </div>
-                ` : `
-                  <div class="version-manager-actions">
-                    <button type="button" data-version-action="initial">查看初始版本</button>
-                    <button type="button" data-version-action="compare">版本对比</button>
-                    ${deps.canFreezeSnapshot?.()
-                      ? '<button type="button" class="is-primary" data-version-action="freeze">冻结正式版本</button>'
-                      : ''}
-                  </div>
-                `}
-                <div id="versionManagerStatus" class="version-manager-status">展开后加载版本记录</div>
+          `, { section })}
+          ${renderSection("versions", "版本管理", `
+            ${isPersonalSpace ? `
+              <div class="version-manager-actions personal-version-help">
+                <span>${window.VillageBusinessServices?.mode === 'aliyun' ? '查看图底成果历史，选择成果应用到个人体验空间。' : '切换当前版本、叠加旧版本或删除不再需要的旧版本。'}</span>
               </div>
-            </div>
-          </div>
-
-          <!-- 5. 导出 -->
-          <div class="menu-tree-section">
-            <div class="menu-l1-header">
-              <span class="menu-l1-title">导出</span>
-            </div>
-            <div class="menu-l1-body">
-              <div class="menu-indent">
-                <button id="exportToMcBtn" class="mc-export-btn toolbox-btn space-export-mc-btn" type="button">导出当前空间到MC</button>
+            ` : `
+              <div class="version-manager-actions">
+                <button type="button" data-version-action="initial">查看初始版本</button>
+                <button type="button" data-version-action="compare">版本对比</button>
+                ${deps.canFreezeSnapshot?.()
+                  ? '<button type="button" class="is-primary" data-version-action="freeze">冻结正式版本</button>'
+                  : ''}
               </div>
-            </div>
-          </div>
-        </div>
-        <div class="menu-tree-footer">
+            `}
+            <div id="versionManagerStatus" class="version-manager-status">展开后加载版本记录</div>
+          `, { section, className: "version-manager-section" })}
+          ${renderSection("export", "导出",
+            '<button id="exportToMcBtn" class="mc-export-btn toolbox-btn space-export-mc-btn" type="button">导出当前空间到MC</button>',
+            { section })}
         </div>
       `;
 

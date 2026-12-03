@@ -11,62 +11,6 @@
         });
       }
 
-      const toggleBtn = document.querySelector("[data-space-options-toggle]");
-      if (toggleBtn) {
-        toggleBtn.addEventListener("click", (event) => {
-          event.stopPropagation();
-          const next = !deps.getIsSpaceOptionsExpanded();
-          deps.setIsSpaceOptionsExpanded(next);
-          const section = toggleBtn.closest(".menu-tree-section");
-          const body = section?.querySelector("[data-collapsible-body]");
-          const triangle = toggleBtn.querySelector(".toggle-triangle");
-          if (body) body.classList.toggle("is-expanded", next);
-          if (triangle) triangle.classList.toggle("expanded", next);
-        });
-      }
-
-      const toolboxToggle = document.querySelector("[data-toolbox-toggle]");
-      if (toolboxToggle) {
-        toolboxToggle.addEventListener("click", (event) => {
-          event.stopPropagation();
-          const next = !deps.getIsToolboxExpanded();
-          deps.setIsToolboxExpanded(next);
-          const section = toolboxToggle.closest(".menu-tree-section");
-          const body = section?.querySelector("[data-collapsible-body]");
-          const triangle = toolboxToggle.querySelector(".toggle-triangle");
-          if (body) body.classList.toggle("is-expanded", next);
-          if (triangle) triangle.classList.toggle("expanded", next);
-        });
-      }
-
-      const communityToggle = document.querySelector("[data-community-toggle]");
-      if (communityToggle) {
-        communityToggle.addEventListener("click", (event) => {
-          event.stopPropagation();
-          const next = !deps.getIsCommunityExpanded();
-          deps.setIsCommunityExpanded(next);
-          const section = communityToggle.closest(".menu-tree-section");
-          const body = section?.querySelector("[data-collapsible-body]");
-          const triangle = communityToggle.querySelector(".toggle-triangle");
-          if (body) body.classList.toggle("is-expanded", next);
-          if (triangle) triangle.classList.toggle("expanded", next);
-        });
-      }
-
-      const versionToggle = document.querySelector("[data-version-manager-toggle]");
-      if (versionToggle) {
-        versionToggle.addEventListener("click", async (event) => {
-          event.stopPropagation();
-          const section = versionToggle.closest(".menu-tree-section");
-          const body = section?.querySelector("[data-collapsible-body]");
-          const triangle = versionToggle.querySelector(".toggle-triangle");
-          const next = !body?.classList.contains("is-expanded");
-          body?.classList.toggle("is-expanded", next);
-          triangle?.classList.toggle("expanded", next);
-          if (next) await deps.refreshVersionManagerPanel?.();
-        });
-      }
-
       document.querySelectorAll("[data-version-action]").forEach((button) => {
         button.addEventListener("click", async (event) => {
           event.stopPropagation();

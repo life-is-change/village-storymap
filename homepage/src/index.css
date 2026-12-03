@@ -183,7 +183,7 @@
   white-space: nowrap;
 }
 
-@media (min-width: 768px) {
+@media (min-width: 1024px) {
   .home-nav-shell {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);

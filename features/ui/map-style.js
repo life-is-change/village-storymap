@@ -56,7 +56,7 @@
       const layerRenderZIndex = {
         [deps.VILLAGE_FILL_LAYER_KEY]: 0,
         elevationBands: 5,
-        contours: 20,
+        contours: figureGroundMode ? 20 : 110,
         cropland: 70,
         openSpace: 75,
         water: 85,
@@ -243,9 +243,8 @@
           strokeWidth = 1.2;
         } else if (layerKey === "contours") {
           fill = "rgba(0,0,0,0)";
-          stroke = "rgba(128, 136, 126, 0.38)";
-          strokeWidth = 0.9;
-          strokeLineDash = [3, 3];
+          stroke = "#753a18";
+          strokeWidth = 1.45;
         }
       }
 
@@ -289,7 +288,7 @@
       fill = applyColorOpacity(fill, visualOpacity);
       stroke = applyColorOpacity(stroke, visualOpacity);
 
-      return decorateSurveyStyles(new Style({
+      const baseStyle = new Style({
         zIndex: featureZIndex,
         fill: new Fill({ color: fill }),
         stroke: new Stroke({
@@ -306,16 +305,25 @@
           resolution <= 0.000075
             ? new Text({
                 text: contourLabel,
-                font: "10px 'Microsoft YaHei', 'PingFang SC', sans-serif",
-                scale: Math.max(0.24, Math.min(0.68, 0.000043 / Math.max(resolution, 1e-9))),
-                fill: new Fill({ color: "rgba(92, 100, 88, 0.58)" }),
-                stroke: new Stroke({ color: "rgba(242, 246, 239, 0.75)", width: 1.1 }),
+                font: "600 11px 'Microsoft YaHei', 'PingFang SC', sans-serif",
+                fill: new Fill({ color: "#61331a" }),
+                stroke: new Stroke({ color: "#fffaf0", width: 3 }),
                 overflow: true,
                 placement: "line",
                 repeat: 520
               })
             : undefined
-      }));
+      });
+      const styled = decorateSurveyStyles(baseStyle);
+      if (layerKey !== "contours" || figureGroundMode) return styled;
+      const halo = new Style({
+        zIndex: featureZIndex - 1,
+        stroke: new Stroke({
+          color: applyColorOpacity("#fff5db", visualOpacity),
+          width: strokeWidth + 1.8
+        })
+      });
+      return [halo].concat(styled);
     }
   };
 

@@ -19,9 +19,7 @@ test('edit geometry shortcut opens settings without opening the course panel or 
   const focusBody = getFunctionBody('focusGeometryWorkspace');
 
   assert.match(body, /focusGeometryWorkspace/);
-  assert.match(focusBody, /setProjectSettingsOpen\(true\)/);
-  assert.match(focusBody, /isSpaceOptionsExpanded\s*=\s*true/);
-  assert.match(focusBody, /isToolboxExpanded\s*=\s*true/);
+  assert.match(focusBody, /setProjectSettingsOpen\(true, "tools"\)/);
   assert.doesNotMatch(body, /setCourseTaskSidebarExpanded/);
   assert.doesNotMatch(body, /showTask/);
   assert.doesNotMatch(body, /startModifyFeature/);
