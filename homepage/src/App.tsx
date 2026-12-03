@@ -1126,7 +1126,7 @@ function App() {
       <section id="case-studies" className="scroll-mt-16 bg-green-50/60 px-4 py-20 sm:px-6 lg:px-8" aria-labelledby="case-studies-title">
         <div className="max-w-7xl mx-auto">
           <h2 id="case-studies-title" className="text-3xl sm:text-4xl font-bold text-gray-800">案例学习</h2>
-          <div className="mt-8 grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className="mt-8 grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-6">
             {CASE_STUDIES.map(item=><a key={item.url} href={item.url} target="_blank" rel="noopener noreferrer" className="group flex flex-col rounded-2xl bg-white/85 border border-green-100 p-6 transition hover:shadow-lg hover:border-green-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-green-600">
               <span className="self-start text-xs font-medium text-green-700 bg-green-50 rounded-full px-3 py-1">{item.tag}</span>
               <h3 className="mt-4 text-lg font-semibold text-gray-800 leading-7">{item.title}</h3>
