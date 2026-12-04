@@ -8010,7 +8010,7 @@ async function showObjectInfo(baseRow, layerKey, sourceCode, options = {}) {
     && ["building", "road", "water"].includes(layerKey);
   const surveyGateApplies = currentSpace?.spaceType === "formal_shared"
     && ["building", "road", "water"].includes(layerKey);
-  const showPhotoBlock = layerKey !== "road";
+  const showPhotoBlock = Boolean(baseObjectType && String(sourceCode ?? "").trim());
   const editableByIdentity = canManageSpace(currentSpace);
   const potentiallyEditable = canEditLayer(layerKey, editableByIdentity);
 
