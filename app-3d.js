@@ -2644,6 +2644,23 @@ const ENABLE_SUPABASE_SYNC = (() => {
     });
   }
 
+  function applyHuajiRoofMaterial(gltf, assetName) {
+    if (!/^Huaji-v[23]-\d{2}-/.test(assetName)) return;
+
+    for (const material of gltf.materials || []) {
+      const pbr = material.pbrMetallicRoughness;
+      if (!pbr || pbr.baseColorTexture || material.emissiveTexture) continue;
+      // Keep the concrete readable when the scene's direct light is weak.
+      if (material.name === "Light concrete flat roof deck") {
+        pbr.baseColorFactor = [0.34, 0.36, 0.39, 1];
+        material.emissiveFactor = [0.31, 0.33, 0.36];
+      } else if (material.name === "Flat roof parapet coping") {
+        pbr.baseColorFactor = [0.39, 0.41, 0.44, 1];
+        material.emissiveFactor = [0.35, 0.37, 0.40];
+      }
+    }
+  }
+
   async function addOrUpdateReplacementModel(entity, modelState = {}, { isCurrent = () => true } = {}) {
     if (!viewer || !entity) return false;
 
@@ -2717,6 +2734,7 @@ const ENABLE_SUPABASE_SYNC = (() => {
         url: modelUrl,
         id: entity,
         gltfCallback: (gltf) => {
+          applyHuajiRoofMaterial(gltf, modelState.modelAssetName);
           const metadata=gltf.extras?.villageModel;
           normalizedAnchor ||= metadata?.normalized === true;
           if (metadata?.normalized && metadata.originalBounds?.size) {
