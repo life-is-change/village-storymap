@@ -106,7 +106,7 @@ test('editing a saved generated model updates its warm preview state as well as 
   const f = fixture(); await f.handle(f.event);
   const runtimeState = f.runtime.get('S:52');
   Object.assign(f.sandbox, { entity: { __sourceCode: '52' }, currentLibraryBinding: f.bindings.get('52'),
-    applyTimer: 0, statusEl: {}, getCurrentMergedRow: async () => ({ linkedSpaceId: 'S', runtimeState, mergedRow: runtimeState }),
+    applyTimer: 0, statusEl: {}, getCurrentMergedRow: async () => ({ linkedSpaceId: 'S', binding: f.bindings.get('52'), runtimeState, mergedRow: runtimeState }),
     getModelStateFromRow: row => row,
     buildModelPayloadPatchFromExistingState: (row, values) => ({ ...row, ...values }),
     readModelTransformInputs: () => ({ modelHeading: '90' }), clearTimeout });

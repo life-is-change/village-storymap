@@ -12,7 +12,7 @@ function renderer(previous){
  getModelEntityPosition:()=>({}),toFiniteNumber:(v,f)=>Number.isFinite(Number(v))?Number(v):f,normalizeStretch:()=>1,toBooleanFlag:(_v,f)=>f,getDesiredModelBaseHeight:()=>0,getEntityAutoHeading:()=>0,
  applyLocalOffsetToMatrix:m=>m,applyLocalScaleToMatrix:m=>m,resolveExpectedModelHeightMeters:()=>9,MODEL_SCALE_BASE:.1,showReplacementAnchor:false,activeEntity:null,
  Cesium:{Model:{fromGltfAsync:async()=>primitive},Math:{toRadians:x=>x},HeadingPitchRoll:class{},Transforms:{headingPitchRollToFixedFrame:()=>({})},Color:{RED:0,WHITE:0,YELLOW:0},Matrix4:{getTranslation:()=>({})},Cartesian3:class{}},
- getAutoFitScaleXY:()=>({x:1,y:1}),setEntityReplacementVisual(){},refreshAllEntityVisualStates(){refreshes++;},refreshReplacementAnchorVisibility(){},removeReplacementModel(){throw Error('must not remove displayed model before ready');}};
+ getAutoFitScaleXY:()=>({x:1,y:1}),setEntityReplacementVisual(){refreshes++;},refreshAllEntityVisualStates(){throw Error('unrelated buildings should not be updated');},removeReplacementModel(){throw Error('must not remove displayed model before ready');}};
  const load=vm.runInNewContext(s.slice(start,end)+';addOrUpdateReplacementModel',ctx);
  return {load,primitive,removed,map,refreshes:()=>refreshes};
 }

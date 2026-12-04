@@ -1,6 +1,6 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 const source=()=>fs.readFileSync(path.join(__dirname,'../../app-3d.js'),'utf8');
-function extract(name){const s=source(),start=s.indexOf(`  function ${name}(`);assert.ok(start>=0,`${name} must be integrated`);let count=0,end=start+s.slice(start).indexOf('{');for(let i=end;i<s.length;i++){if(s[i]==='{')count++;if(s[i]==='}'&&--count===0)return s.slice(start,i+1);}}
+function extract(name){const s=source(),match=new RegExp(`^  (?:async )?function ${name}\\(`,'m').exec(s),start=match?.index??-1;assert.ok(start>=0,`${name} must be integrated`);let count=0,end=start+s.slice(start).indexOf('{');for(let i=end;i<s.length;i++){if(s[i]==='{')count++;if(s[i]==='}'&&--count===0)return s.slice(start,i+1);}}
 
 test('returning to the same scene preserves loaded replacements while resetting base heights',()=>{
  let cleared=0;const entity={__sourceCode:'A',polygon:{},__baseHeight:9,__terrainHeight:2};const resource={primitive:{show:true}};let visual;
@@ -60,4 +60,29 @@ test('viewport residency uses the actually offset model anchor and height',()=>{
  vm.createContext(ctx);vm.runInContext(extract('getReplacementViewPosition')+';this.position=getReplacementViewPosition;',ctx);
  const state={modelHeightOffset:5,modelOffsetX:100,modelOffsetY:50};const p=ctx.position({},state);
  assert.equal(captured,state);assert.equal(p.x,100);assert.equal(p.y,50);assert.equal(p.z,5);
+});
+
+test('the selected model resolves its original binding even when the scene normalized the vector code', async () => {
+ const asset = {id:'asset-1',storage_path:'house.glb'};
+ const binding = {space_id:'shared',object_code:'B-N-abc',asset_id:asset.id,group_model_assets:asset};
+ const library = {listAssets:async()=>[asset],getBinding:async(_space,code)=>code===binding.object_code?binding:null,
+   listBindings:async()=>[binding]};
+ const ctx = {getGroupModelLibrary:()=>library,getCurrentModelLibraryScope:()=>({spaceId:'shared'}),
+   normalizeCode:code=>code.replaceAll('-','').toUpperCase()};
+ vm.createContext(ctx);
+ vm.runInContext(extract('refreshCurrentModelLibrary')+';this.refresh=refreshCurrentModelLibrary;',ctx);
+ assert.equal((await ctx.refresh('BNABC')).binding, binding);
+});
+
+test('building and model ground anchors keep a sampled elevation below zero', async () => {
+ const entity = {__sourceCode:'A',polygon:{}};
+ const ctx = {viewer:{terrainProvider:{}},Cesium:{sampleTerrainMostDetailed:async()=>[{height:-5.36}]},
+   rowMap:new Map(),normalizeCode:code=>code,entityPropertiesToPlainObject:()=>({}),
+   readBuildingHeightFromObject:()=>9,getEntityCenterCartographic:()=>({height:0}),terrainHeightCache:new Map()};
+ vm.createContext(ctx);
+ vm.runInContext(extract('applyTerrainHeights')+';this.apply=applyTerrainHeights;',ctx);
+ await ctx.apply([entity]);
+ assert.equal(entity.polygon.height,-5.36);
+ assert.equal(entity.polygon.extrudedHeight,9-5.36);
+ assert.equal(ctx.terrainHeightCache.get('A'),-5.36);
 });

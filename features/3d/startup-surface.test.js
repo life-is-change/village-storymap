@@ -62,6 +62,7 @@ test('concurrent entries resolve terrain once and position the camera before ena
   const events = [], provider = {};
   const cover = { dataset: {}, style: {}, setAttribute() {}, remove() {} };
   const context = { initialized: false, viewer: null, viewerInitializationTask: null,
+    startupSurfaceCleanup: null, startupCameraKey: null, renderQualityUnsubscribe: null,
     byId: () => ({ querySelector: () => null, appendChild() {} }),
     document: { createElement: () => cover }, hasUsableCesiumIonToken: () => false,
     ionServicesLikelyBlocked: false, console: { warn() {}, error() {} },
@@ -72,12 +73,14 @@ test('concurrent entries resolve terrain once and position the camera before ena
       assert.equal(options.useDefaultRenderLoop, false);
       this.scene = { requestRender() {}, globe: {}, renderError: { addEventListener() {} },
         screenSpaceCameraController: {}, postProcessStages: {} };
-      this.camera = { changed: { addEventListener() {} } };
+      this.isDestroyed = () => false;
+      this.destroy = () => {};
+      this.camera = { changed: { addEventListener() {} }, moveEnd: { addEventListener() {} } };
     }, Color: { fromCssColorString: () => ({}) } },
     get3DLoadKey: () => 'village-A', positionVillageCamera: () => events.push('camera'),
     addViewerImageryLayers: async () => {}, window: {},
     PERF_TERRAIN_MAX_SCREEN_SPACE_ERROR: 6, PERF_RESOLUTION_SCALE_CAP: 1,
-    bindClickEvents() {}, ensureRealityInsetController() {},
+    bindClickEvents() {}, ensureRealityInsetController() {}, updateReplacementResidency() {},
     coverInitial3DSurface: () => () => {}, setRenderActive: () => events.push('render') };
   const init = vm.runInNewContext(source.slice(start, end) + ';initViewer', context);
   const a = init(), b = init();

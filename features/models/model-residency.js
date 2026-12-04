@@ -174,11 +174,11 @@
           if (record.resource != null) {
             const candidate = view.get(record.key);
             visible(record, !!candidate && candidate.inView !== false);
-          } else visible(record, false, true);
+          } else visible(record, false);
         } else {
           if (keepCache.has(record)) visible(record, false);
           else release(record);
-          if (record.resource == null) visible(record, false, true);
+          if (record.resource == null) visible(record, false);
         }
       }
       // A smaller budget may leave uncancellable old requests. Free residents
@@ -202,7 +202,7 @@
       } else {
         if (previous) { invalidate(previous); release(previous); }
         records.set(key, { key, descriptor: { ...descriptor }, resource: null,
-          resourceEntry: null, pending: null, wanted: null, visible: false,
+          resourceEntry: null, pending: null, wanted: null, visible: undefined,
           lastUsed: revision, failedRevision: -1 });
       }
       reconcile();

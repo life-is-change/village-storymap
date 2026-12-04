@@ -24,6 +24,17 @@ function harness(budget = 2) {
 }
 const candidate = (key, pixels = 200, extra = {}) => ({ key, pixels, distance: 10, inView: true, ...extra });
 
+test('camera updates leave queued and budget-excluded white models untouched', () => {
+ const h = harness(1);
+ h.manager.register('visible', {url:'high',lowUrl:'low'});
+ h.manager.register('fallback', {url:'other'});
+ h.manager.update([candidate('visible'),candidate('fallback',180)]);
+ h.visibility.length = 0;
+ for (let i=0; i<25; i++) h.manager.update([candidate('visible'),candidate('fallback',180-i)]);
+ assert.equal(h.visibility.length,0);
+ assert.equal(h.requests.length,1);
+});
+
 test('LOD replacement keeps the displayed resource until its successor is ready, even at budget one', async()=>{
  const h=harness(1);h.manager.register('a',{url:'high',lowUrl:'low'});
  h.manager.update([candidate('a',200)]);const high=await h.finish(0);

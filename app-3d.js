@@ -327,10 +327,13 @@ const ENABLE_SUPABASE_SYNC = (() => {
   async function refreshCurrentModelLibrary(objectCode) {
     const library = getGroupModelLibrary();
     const scope = getCurrentModelLibraryScope();
-    const [assets, binding] = await Promise.all([
+    const [assets, bindings] = await Promise.all([
       library.listAssets(scope),
-      objectCode ? library.getBinding(scope.spaceId, objectCode) : Promise.resolve(null)
+      objectCode ? library.listBindings(scope.spaceId) : Promise.resolve([])
     ]);
+    const binding = bindings.find(item => item.object_code === objectCode)
+      || bindings.find(item => normalizeCode(item.object_code) === normalizeCode(objectCode))
+      || null;
     return { library, scope, assets, binding };
   }
 
@@ -1814,7 +1817,7 @@ const ENABLE_SUPABASE_SYNC = (() => {
         ? readBuildingHeightFromObject(baseRow)
         : readBuildingHeightFromObject(props);
 
-      const terrainHeight = Number.isFinite(terrainHeightValue) ? Math.max(0, terrainHeightValue) : 0;
+      const terrainHeight = Number.isFinite(terrainHeightValue) ? terrainHeightValue : 0;
 
       entity.__terrainHeight = terrainHeight;
       entity.__baseHeight = height;
@@ -1866,7 +1869,7 @@ const ENABLE_SUPABASE_SYNC = (() => {
       const sampled = await Cesium.sampleTerrainMostDetailed(terrainProvider, cartographics);
       sampled.forEach((cartographic, index) => {
         const entity = refs[index];
-        const terrainHeight = Number.isFinite(cartographic.height) ? Math.max(0, cartographic.height) : 0;
+        const terrainHeight = Number.isFinite(cartographic.height) ? cartographic.height : 0;
         const cacheKey = normalizeCode(entity?.__sourceCode || "");
         if (cacheKey) terrainHeightCache.set(cacheKey, terrainHeight);
         applyEntityHeights(entity, terrainHeight);
@@ -2470,8 +2473,7 @@ const ENABLE_SUPABASE_SYNC = (() => {
 
     replacementModelMap.delete(key);
 
-    refreshAllEntityVisualStates();
-    refreshReplacementAnchorVisibility();
+    setEntityReplacementVisual(entityMap.get(key), false);
     viewer?.scene.requestRender();
   }
 
@@ -2713,6 +2715,7 @@ const ENABLE_SUPABASE_SYNC = (() => {
       let normalizedAnchor = modelState.modelNormalized === true;
       primitive = await Cesium.Model.fromGltfAsync({
         url: modelUrl,
+        id: entity,
         gltfCallback: (gltf) => {
           const metadata=gltf.extras?.villageModel;
           normalizedAnchor ||= metadata?.normalized === true;
@@ -2807,7 +2810,7 @@ const ENABLE_SUPABASE_SYNC = (() => {
             updateAnchorPoint(snappedMatrix);
           };
 
-          if (snapToBase) {
+          if (snapToBase && !normalizedAnchor) {
             runSnapPass();
             setTimeout(() => {
               if (replacementRequestTokenMap.get(key) !== requestToken) return;
@@ -2864,8 +2867,7 @@ const ENABLE_SUPABASE_SYNC = (() => {
         if (previousResource.primitive && !previousResource.primitive.isDestroyed?.()) viewer.scene.primitives.remove(previousResource.primitive);
         if (previousResource.pointEntity) viewer.entities.remove(previousResource.pointEntity);
       }
-      refreshAllEntityVisualStates();
-      refreshReplacementAnchorVisibility();
+      setEntityReplacementVisual(entity, true, primitive.show !== false);
       viewer.scene.requestRender();
 
       return true;
@@ -2899,6 +2901,8 @@ const ENABLE_SUPABASE_SYNC = (() => {
     if (residency && modelState.modelUrl) {
       const key = normalizeCode(entity.__sourceCode);
       const {revision, url}=getReplacementModelIdentity(modelState);
+      const existing = replacementModelDescriptors.get(key);
+      if (existing?.entity === entity && existing.revision === revision) return;
       replacementModelDescriptors.set(key, {entity, modelState, revision});
       residency.register(key, {entity, modelState, spaceId:getActualLinkedSpaceIdFor3D(), revision, url,
         lowUrl:modelState.modelLowStoragePath ? `storage:${modelState.modelLowStoragePath}` : null});
@@ -3814,6 +3818,7 @@ const ENABLE_SUPABASE_SYNC = (() => {
       }
       return {
         linkedSpaceId,
+        binding,
         runtimeState,
         mergedRow: runtimeState ? mergeRow(baseMerged, runtimeState) : baseMerged
       };
@@ -3828,7 +3833,7 @@ const ENABLE_SUPABASE_SYNC = (() => {
 
       const run = async () => {
         try {
-          const { linkedSpaceId, runtimeState, mergedRow } = await getCurrentMergedRow();
+          const { linkedSpaceId, binding, runtimeState, mergedRow } = await getCurrentMergedRow();
           const currentModelState = getModelStateFromRow(mergedRow);
           if (!(currentModelState.modelPreset || currentModelState.modelUrl)) {
             if (statusEl) statusEl.textContent = "请先从模型库替换模型，或先生成一个模型。";
@@ -3836,13 +3841,13 @@ const ENABLE_SUPABASE_SYNC = (() => {
           }
 
           const payload = buildModelPayloadPatchFromExistingState(mergedRow, readModelTransformInputs());
-          if (currentLibraryBinding?.asset_id) {
+          if (binding?.asset_id) {
             await getGroupModelLibrary().placeAsset({
-              assetId: currentLibraryBinding.asset_id,
+              assetId: binding.asset_id,
               spaceId: linkedSpaceId,
-              objectCode: entity.__sourceCode,
+              objectCode: binding.object_code,
               transform: {
-                ...(currentLibraryBinding.transform || {}),
+                ...(binding.transform || {}),
                 scale: payload.modelScale,
                 heading: payload.modelHeading,
                 heightOffset: payload.modelHeightOffset,
@@ -4016,13 +4021,13 @@ const ENABLE_SUPABASE_SYNC = (() => {
       if (statusEl) statusEl.textContent = "正在恢复白模...";
 
       try {
-        const { linkedSpaceId, mergedRow } = await getCurrentMergedRow();
+        const { linkedSpaceId, binding, mergedRow } = await getCurrentMergedRow();
         const payload = buildModelPayloadPatchFromPreset("", mergedRow);
 
         await window.GroupModelLibraryModule.restoreBuildingModel({
           library: getGroupModelLibrary(),
           spaceId: linkedSpaceId,
-          objectCode: entity.__sourceCode,
+          objectCode: binding?.object_code || entity.__sourceCode,
           clearLegacy: () => saveSingle3DEdit(entity.__sourceCode, payload)
         });
         clearRuntimeGeneratedModelState(linkedSpaceId, entity.__sourceCode);
@@ -4046,7 +4051,7 @@ const ENABLE_SUPABASE_SYNC = (() => {
         button.disabled = true;
         if (statusEl) statusEl.textContent = "正在替换建筑模型...";
         try {
-          const { linkedSpaceId, mergedRow } = await getCurrentMergedRow();
+          const { linkedSpaceId, binding, mergedRow } = await getCurrentMergedRow();
           const signedUrl = await getGroupModelLibrary().createSignedUrl(asset);
           const metadata=await getGroupModelLibrary().getAssetMetadata(asset);
           if(getActualLinkedSpaceIdFor3D()!==linkedSpaceId)throw new Error('空间已切换，请回到目标建筑后重新应用。');
@@ -4054,7 +4059,7 @@ const ENABLE_SUPABASE_SYNC = (() => {
           await getGroupModelLibrary().placeAsset({
             assetId: asset.id,
             spaceId: linkedSpaceId,
-            objectCode: entity.__sourceCode,
+            objectCode: binding?.object_code || entity.__sourceCode,
             transform: {
               scale: inputs.modelScale ?? 1,
               heading: inputs.modelHeading ?? 0,
@@ -4115,7 +4120,7 @@ const ENABLE_SUPABASE_SYNC = (() => {
         uploadBtn.disabled = true;
         if (uploadStatus) uploadStatus.textContent = "正在自动准备轻量版本、统一模型原点并上传，请稍候…";
         try {
-          const { linkedSpaceId, mergedRow } = await getCurrentMergedRow();
+          const { linkedSpaceId, binding, mergedRow } = await getCurrentMergedRow();
           const inputs = {...readModelTransformInputs(),modelScale:10,modelStretchX:1,modelStretchY:1,modelSnapToBase:'1'};
           const transform = {
             scale: inputs.modelScale ?? 1,
@@ -4132,7 +4137,7 @@ const ENABLE_SUPABASE_SYNC = (() => {
             metersPerUnit: Number(byId('groupModelUnitSelect')?.value || 1),
             scope: getCurrentModelLibraryScope(),
             spaceId: linkedSpaceId,
-            objectCode: entity.__sourceCode,
+            objectCode: binding?.object_code || entity.__sourceCode,
             transform
           });
           if(getActualLinkedSpaceIdFor3D()!==linkedSpaceId){if(uploadStatus)uploadStatus.textContent='模型已保存到原空间，请返回原空间查看。';return;}
@@ -4492,8 +4497,8 @@ const ENABLE_SUPABASE_SYNC = (() => {
       viewer.camera.percentageChanged = 0.01;
       viewer.camera.changed.addEventListener(() => {
         scheduleRoadWidthSync();
-        updateReplacementResidency();
       });
+      viewer.camera.moveEnd.addEventListener(updateReplacementResidency);
 
       if (viewer.cesiumWidget && viewer.cesiumWidget.creditContainer) {
         viewer.cesiumWidget.creditContainer.style.display = "none";
