@@ -8171,14 +8171,17 @@ async function showObjectInfo(baseRow, layerKey, sourceCode, options = {}) {
           <div class="photo-slider">
             ${mergedPhotos.map((item, index) => `
               <div class="photo-slide">
-                <img
-                  class="house-photo"
-                  src="${item.src}"
-                  alt="${escapeHtml(objectName)}-${index + 1}"
-                  onerror="this.style.display='none'; this.insertAdjacentHTML('afterend', '<div class=&quot;img-error&quot;>原图文件已丢失，请联系管理员在后台修复</div>')"
-                >
+                <button type="button" class="photo-preview-trigger" data-photo-preview
+                  aria-label="查看大图 ${escapeHtml(objectName)}-${index + 1}">
+                  <img
+                    class="house-photo"
+                    src="${escapeHtml(item.src)}"
+                    alt="${escapeHtml(objectName)}-${index + 1}"
+                    onerror="this.parentElement.hidden=true; this.parentElement.insertAdjacentHTML('afterend', '<div class=&quot;img-error&quot;>原图文件已丢失，请联系管理员在后台修复</div>')"
+                  >
+                </button>
                 <div class="photo-actions">
-                  <a class="download-photo-btn" href="${item.src}" download title="下载原图" data-photo-src="${item.src}">
+                  <a class="download-photo-btn" href="${escapeHtml(item.src)}" download title="下载原图" data-photo-src="${escapeHtml(item.src)}">
                     <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                       <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
                       <polyline points="7 10 12 15 17 10"></polyline>
