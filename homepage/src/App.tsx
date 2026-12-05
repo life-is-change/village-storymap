@@ -1,27 +1,39 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { DEFAULT_VILLAGE_ID, VILLAGES, mergeRuntimeVillages } from '@/features/village-map/village-data.js';
 import { readHomeContext, writeHomeContext } from '@/features/village-map/home-context-cache.js';
-import { overviewStats, CASE_STUDIES } from '@/features/village-map/platform-overview.js';
+import { CASE_STUDIES } from '@/features/village-map/platform-overview.js';
 import { buildTheoryPracticeMessage, getTheoryTaskStatus, resolveTheoryPracticeOpened } from '@/features/theory/theory-practice.js';
 import { 
   BookOpen, 
   Compass, 
   ArrowRight,
-  ArrowUp,
+  FolderOpen,
   CheckCircle2,
   Clock,
   FileText,
   User,
-  UserPlus,
   LogOut,
-  Menu,
   X,
   Trees,
-  Leaf,
   MessageSquareText,
   ShieldCheck
 } from 'lucide-react';
+
+const homeModules = [
+  { id: 'theory', name: '理论学习', action: '查看课程', description: '阅读七讲课件，结合地图完成学习任务。', href: '#theory-learning', icon: BookOpen },
+  { id: 'practice', name: '开始实践', action: '进入互动平台', description: '调查村庄现状，开展二维与三维规划。', icon: Compass },
+  { id: 'cases', name: '案例开发', action: '浏览案例', description: '查看村庄规划案例和数字平台。', href: '#case-development', icon: FolderOpen },
+] as const;
+
+function getHomePage() {
+  switch (window.location.hash) {
+    case '#theory-learning': return 'theory';
+    case '#case-development':
+    case '#case-studies': return 'cases';
+    default: return 'home';
+  }
+}
 
 type IntroStep = {
   id: string;
@@ -273,11 +285,10 @@ function App() {
   const initialVillageId = initialVillages.some((village) => village.id === cachedVillageId)
     ? cachedVillageId
     : DEFAULT_VILLAGE_ID;
-  const [isScrolled, setIsScrolled] = useState(false);
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [showBackTop, setShowBackTop] = useState(false);
+  const [page, setPage] = useState(getHomePage);
+  const pageHeading = useRef<HTMLHeadingElement>(null);
+  const previousPage = useRef(page);
   const [selectedVillageId, setSelectedVillageId] = useState(initialVillageId);
-  const [platformStats, setPlatformStats] = useState(null);
   const [activeLessonId, setActiveLessonId] = useState<string | null>(null);
   const [currentLessonStep, setCurrentLessonStep] = useState('intro');
   const [lessonGuideOpen, setLessonGuideOpen] = useState(true);
@@ -311,7 +322,6 @@ function App() {
         return;
       }
       if (event.data?.type === 'village-home-context') {
-        setPlatformStats(event.data.payload?.statistics || null);
         const nextVillages = mergeRuntimeVillages(event.data.payload?.villages);
         const preferredId = String(event.data.payload?.selectedVillageId || '');
         const nextSelectedVillageId = nextVillages.some((village) => village.id === preferredId)
@@ -359,21 +369,20 @@ function App() {
   }, [selectedVillageId]);
 
   useEffect(() => {
-    const handleScroll = () => {
-      setIsScrolled(window.scrollY > 50);
-      setShowBackTop(window.scrollY > 300);
+    const changePage = () => {
+      setPage(getHomePage());
+      setActiveLessonId(null);
     };
-    window.addEventListener('scroll', handleScroll);
-    return () => window.removeEventListener('scroll', handleScroll);
+    window.addEventListener('hashchange', changePage);
+    return () => window.removeEventListener('hashchange', changePage);
   }, []);
 
-  const scrollToSection = (sectionId: string) => {
-    const element = document.getElementById(sectionId);
-    if (element) {
-      element.scrollIntoView({ behavior: 'smooth' });
-    }
-    setIsMobileMenuOpen(false);
-  };
+  useEffect(() => {
+    if (previousPage.current === page) return;
+    previousPage.current = page;
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    pageHeading.current?.focus({ preventScroll: true });
+  }, [page]);
 
   useEffect(() => {
     const completionState = lessons.reduce<Record<string, boolean>>((acc, lesson) => {
@@ -747,403 +756,169 @@ function App() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-nature">
-      {/* Navigation */}
-      <nav 
-        className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
-          isScrolled 
-            ? 'glass shadow-lg py-3' 
-            : 'bg-transparent py-5'
-        }`}
-      >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="home-nav-shell relative flex items-center justify-between">
-            {/* Logo */}
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-gradient-to-br from-green-600 to-emerald-500 rounded-xl flex items-center justify-center shadow-lg">
-                <Trees className="w-6 h-6 text-white" />
-              </div>
-              <span className={`text-xl font-bold transition-colors ${
-                isScrolled ? 'text-gray-800' : 'text-white'
-              }`}>
-                村庄规划互动平台
-              </span>
-            </div>
+    <div className={page === 'home' ? 'home-site home-site-landing' : 'home-site home-site-inner'}>
+      <header className="home-header">
+        <div className="home-nav-shell">
+          <a className="home-brand" href="#home" aria-label="村庄规划互动平台首页">
+            <span className="home-brand-icon"><Trees aria-hidden="true" /></span>
+            <span>村庄规划互动平台</span>
+          </a>
 
-            {/* Desktop Navigation */}
-            <div className="home-nav-list hidden lg:flex items-center justify-center gap-2 xl:gap-5">
-              <button
-                onClick={() => scrollToSection('platform-guide')}
-                className={`home-nav-link text-sm font-medium transition-colors hover:opacity-80 ${
-                  isScrolled ? 'text-gray-700' : 'text-white/90'
-                }`}
-              >
-                平台说明
-              </button>
-              <button 
-                onClick={() => scrollToSection('theory-learning')}
-                className={`home-nav-link text-sm font-medium transition-colors hover:opacity-80 ${
-                  isScrolled ? 'text-gray-700' : 'text-white/90'
-                }`}
-              >
-                理论学习
-              </button>
-              <button
-                onClick={() => scrollToSection('case-studies')}
-                className={`home-nav-link text-sm font-medium transition-colors hover:opacity-80 ${
-                  isScrolled ? 'text-gray-700' : 'text-white/90'
-                }`}
-              >
-                案例学习
-              </button>
-              <button 
-                onClick={() => scrollToSection('practice')}
-                className={`home-nav-link text-sm font-medium transition-colors hover:opacity-80 ${
-                  isScrolled ? 'text-gray-700' : 'text-white/90'
-                }`}
-              >
-                开始实践
-              </button>
-            </div>
-
-            {/* Auth Buttons */}
-            <div className="hidden lg:flex items-center gap-3">
-              {authState.isLoggedIn ? (
-                <>
-                  {authState.role === 'admin' && (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      className={`home-admin-btn gap-2 rounded-full px-3 py-1.5 ${isScrolled ? 'text-green-800' : 'text-white'}`}
-                      onClick={requestAdmin}
-                    >
-                      <ShieldCheck className="w-4 h-4" />
-                      后台管理
-                    </Button>
-                  )}
-                  <div className={`home-auth-pill flex items-center gap-2 px-3 py-1.5 rounded-full ${isScrolled ? 'home-auth-pill-scrolled' : 'home-auth-pill-hero'}`}>
-                    <User className="w-4 h-4" />
-                    <span className="text-sm font-medium">你好，{authState.displayName || authState.username}</span>
-                  </div>
-                  <Button
-                    type="button"
-                    data-home-logout-btn="1"
-                    variant="ghost"
-                    className={`home-logout-btn gap-2 rounded-full px-3 py-1.5 ${isScrolled ? 'home-logout-btn-scrolled' : 'home-logout-btn-hero'}`}
-                    onClick={requestLogout}
-                  >
-                    <LogOut className="w-4 h-4" />
-                    退出登录
-                  </Button>
-                </>
-              ) : (
-                <>
-                  <Button 
-                    variant="ghost" 
-                    className={`gap-2 ${isScrolled ? 'text-gray-700 hover:text-gray-900' : 'text-white hover:text-white hover:bg-white/20'}`}
-                    onClick={() => requestAuth('login')}
-                  >
-                    <User className="w-4 h-4" />
-                    登录
-                  </Button>
-                  <Button 
-                    className="gap-2 bg-white text-green-700 hover:bg-gray-100 shadow-md"
-                    onClick={() => requestAuth('register')}
-                  >
-                    <UserPlus className="w-4 h-4" />
-                    注册
-                  </Button>
-                </>
-              )}
-            </div>
-
-            {/* Mobile Menu Button */}
-            <button 
-              className="lg:hidden p-2"
-              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-            >
-              {isMobileMenuOpen ? (
-                <X className={`w-6 h-6 ${isScrolled ? 'text-gray-800' : 'text-white'}`} />
-              ) : (
-                <Menu className={`w-6 h-6 ${isScrolled ? 'text-gray-800' : 'text-white'}`} />
-              )}
-            </button>
-          </div>
-        </div>
-
-        {/* Mobile Menu */}
-        {isMobileMenuOpen && (
-          <div className="lg:hidden glass mt-3 mx-4 rounded-2xl shadow-xl p-4 animate-slide-up">
-            <div className="flex flex-col gap-3">
-              <button
-                onClick={() => scrollToSection('platform-guide')}
-                className="text-left px-4 py-3 rounded-xl hover:bg-green-50 text-gray-700 font-medium transition-colors"
-              >
-                平台说明
-              </button>
-              <button 
-                onClick={() => scrollToSection('theory-learning')}
-                className="text-left px-4 py-3 rounded-xl hover:bg-green-50 text-gray-700 font-medium transition-colors"
-              >
-                理论学习
-              </button>
-              <button
-                onClick={() => scrollToSection('case-studies')}
-                className="text-left px-4 py-3 rounded-xl hover:bg-green-50 text-gray-700 font-medium transition-colors"
-              >
-                案例学习
-              </button>
-              <button 
-                onClick={() => scrollToSection('practice')}
-                className="text-left px-4 py-3 rounded-xl hover:bg-green-50 text-gray-700 font-medium transition-colors"
-              >
-                开始实践
-              </button>
-              <hr className="my-2" />
-              {authState.isLoggedIn ? (
-                <>
-                  {authState.role === 'admin' && (
-                    <Button variant="outline" className="w-full gap-2 justify-center" onClick={requestAdmin}>
-                      <ShieldCheck className="w-4 h-4" />
-                      后台管理
-                    </Button>
-                  )}
-                  <div className="flex items-center justify-center gap-2 px-4 py-2 rounded-full bg-green-50 text-green-700">
-                    <User className="w-4 h-4" />
-                    <span className="text-sm font-medium">你好，{authState.displayName || authState.username}</span>
-                  </div>
-                  <Button variant="outline" data-home-logout-btn="1" className="w-full gap-2 justify-center" onClick={requestLogout}>
-                    <LogOut className="w-4 h-4" />
-                    退出登录
-                  </Button>
-                </>
-              ) : (
-                <>
-                  <Button variant="outline" className="w-full gap-2 justify-center" onClick={() => requestAuth('login')}>
-                    <User className="w-4 h-4" />
-                    登录
-                  </Button>
-                  <Button className="w-full gap-2 justify-center bg-green-600 hover:bg-green-700" onClick={() => requestAuth('register')}>
-                    <UserPlus className="w-4 h-4" />
-                    注册
-                  </Button>
-                </>
-              )}
-            </div>
-          </div>
-        )}
-      </nav>
-
-      {/* Hero Section */}
-      <section className="relative min-h-screen flex items-center justify-center overflow-hidden">
-        {/* Background Pattern */}
-        <div className="absolute inset-0 bg-gradient-hero">
-          <div className="absolute inset-0 opacity-10">
-            <div className="absolute top-20 left-10 w-72 h-72 bg-white rounded-full blur-3xl" />
-            <div className="absolute bottom-20 right-10 w-96 h-96 bg-emerald-300 rounded-full blur-3xl" />
-            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-green-400 rounded-full blur-3xl opacity-30" />
-          </div>
-          {/* Grid Pattern */}
-          <div
-            className="absolute inset-0 opacity-5"
-            style={{
-              backgroundImage: `linear-gradient(rgba(255,255,255,.3) 1px, transparent 1px),
-                               linear-gradient(90deg, rgba(255,255,255,.3) 1px, transparent 1px)`,
-              backgroundSize: '50px 50px'
-            }}
-          />
-        </div>
-
-        {/* Hero Content */}
-        <div className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center pt-20">
-          <div className="animate-fade-in">
-            {/* Badge */}
-            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/10 backdrop-blur-sm border border-white/20 mb-8">
-              <Leaf className="w-4 h-4 text-emerald-300" />
-              <span className="text-white/90 text-sm font-medium">智慧乡村 · 数字规划</span>
-            </div>
-
-            {/* Main Title */}
-            <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-bold text-white mb-6 leading-tight">
-              村庄规划
-              <span className="block text-transparent bg-clip-text bg-gradient-to-r from-emerald-200 to-green-100">
-                互动平台
-              </span>
-            </h1>
-
-            {/* Subtitle */}
-            <p className="text-lg sm:text-xl text-white/80 max-w-2xl mx-auto mb-10 leading-relaxed">
-              运用数字化技术，打造沉浸式村庄规划体验。
-              <br className="hidden sm:block" />
-              让规划更直观，让参与更便捷，让乡村更美好。
-            </p>
-
-            <div className="flex justify-center">
-              <Button 
-                size="lg"
-                className="home-hero-action-btn home-hero-primary-btn w-full sm:w-auto gap-3 text-lg px-8 py-6 rounded-xl font-semibold"
-                onClick={requestEnterPlatform}
-              >
-                进入互动平台
-                <ArrowRight className="w-5 h-5" />
-              </Button>
-            </div>
-          </div>
-
-          {/* Stats */}
-          <div className="mt-16 grid grid-cols-2 md:grid-cols-4 gap-6 max-w-3xl mx-auto">
-            {[
-              ...overviewStats(platformStats),
-            ].map((stat, index) => (
-              <div
-                key={index} 
-                className="min-w-0 text-center px-3 py-4 rounded-2xl bg-white/5 backdrop-blur-sm border border-white/10"
-              >
-                <div className="whitespace-nowrap text-xl sm:text-2xl font-bold text-white mb-1">{stat.value}</div>
-                <div className="text-white/60 text-sm">{stat.label}</div>
-              </div>
+          <nav className="home-nav-list" aria-label="主导航">
+            {homeModules.map((module) => 'href' in module ? (
+              <a key={module.id} className="home-nav-link" href={module.href} aria-current={page === module.id ? 'page' : undefined}>
+                {module.name}
+              </a>
+            ) : (
+              <button key={module.id} type="button" className="home-nav-link" onClick={requestEnterPlatform}>{module.name}</button>
             ))}
+          </nav>
+
+          <div className="home-account">
+            {authState.isLoggedIn ? (
+              <>
+                {authState.role === 'admin' && (
+                  <button type="button" className="home-account-button home-admin-btn" aria-label="后台管理" onClick={requestAdmin}>
+                    <ShieldCheck aria-hidden="true" /><span>后台管理</span>
+                  </button>
+                )}
+                <button type="button" data-home-profile-btn="1" className="home-account-button home-account-profile" aria-label="进入个人中心">
+                  <User aria-hidden="true" /><span>{authState.displayName || authState.username}</span>
+                </button>
+                <button type="button" data-home-logout-btn="1" className="home-account-button home-account-logout" aria-label="退出登录" onClick={requestLogout}>
+                  <LogOut aria-hidden="true" /><span>退出登录</span>
+                </button>
+              </>
+            ) : (
+              <>
+                <button type="button" className="home-account-button" onClick={() => requestAuth('login')}>登录</button>
+                <button type="button" className="home-account-button home-account-register" onClick={() => requestAuth('register')}>注册</button>
+              </>
+            )}
           </div>
         </div>
+      </header>
 
-        {/* Scroll Indicator */}
-        <div className="absolute bottom-8 left-1/2 -translate-x-1/2 animate-bounce">
-          <div className="w-8 h-12 rounded-full border-2 border-white/30 flex items-start justify-center p-2">
-            <div className="w-1.5 h-3 bg-white/60 rounded-full" />
+      {page === 'home' && (
+        <main className="home-landing-main">
+          <div className="home-intro">
+            <h1 ref={pageHeading} tabIndex={-1}>村庄规划<span>互动平台</span></h1>
+            <p>学习村庄规划，在地图上开展调查与设计。</p>
           </div>
-        </div>
-      </section>
+          <div className="home-module-grid">
+            {homeModules.map((module) => {
+              const content = (
+                <>
+                  <module.icon className="home-module-icon" aria-hidden="true" />
+                  <div className="home-module-copy">
+                    <h2>{module.name}</h2>
+                    <p>{module.description}</p>
+                  </div>
+                  <span className="home-module-action">{module.action}<ArrowRight aria-hidden="true" /></span>
+                </>
+              );
+              return 'href' in module ? (
+                <a key={module.id} href={module.href} className="home-module">{content}</a>
+              ) : (
+                <button key={module.id} type="button" aria-label={module.action} onClick={requestEnterPlatform} className="home-module home-module-primary">{content}</button>
+              );
+            })}
+          </div>
+        </main>
+      )}
 
-      {/* Platform Guide */}
-      <section id="platform-guide" className="py-24 px-4 sm:px-6 lg:px-8 bg-emerald-50/70 scroll-mt-20">
-        <div className="max-w-7xl mx-auto">
-          <div className="text-center mb-14">
-            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white text-green-700 border border-green-100 mb-5">
-              <Compass className="w-4 h-4" />
-              <span className="text-sm font-semibold">平台说明</span>
+      {page === 'theory' && (
+        <main className="theory-section home-inner-page" aria-labelledby="theory-title">
+          <div className="max-w-7xl mx-auto">
+            <div className="theory-section-header home-page-heading">
+              <a href="#home" className="home-return-link">返回首页</a>
+              <h1 id="theory-title" ref={pageHeading} tabIndex={-1}>理论学习</h1>
+              <p>阅读课程课件，再到米埗村地图中完成章节任务。</p>
             </div>
-            <h2 className="text-3xl sm:text-4xl font-bold text-gray-800 mb-4">第一次使用，从这条流程开始</h2>
-            <p className="text-gray-600 max-w-3xl mx-auto leading-7">平台把课程学习、村庄现状调查、二维编辑与三维认知放在同一个项目中。所有小组共同规划本学期绑定的同一个正式村庄。</p>
-          </div>
 
-          <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-5">
-            {[
-              { step: '01', title: '登录并选择村庄', desc: '先在米埗村熟悉流程，再切换到本学期正式村庄。' },
-              { step: '02', title: '学习与认识现状', desc: '结合课程内容查看影像、建筑、道路、水系和等高线。' },
-              { step: '03', title: '个人体验生产', desc: '在我的个人体验空间运行图底处理，也可以尝试修改要素。' },
-              { step: '04', title: '共同校核现状', desc: '进入全班共享现状空间补充和修改，形成后续规划的数据基础。' },
-              { step: '05', title: '二维三维协同', desc: '在二维中编辑现状，在三维中查看白模和已发布的实景模型。' },
-            ].map((item) => (
-              <article key={item.step} className="rounded-2xl border border-emerald-100 bg-white p-6 shadow-sm">
-                <span className="text-sm font-bold text-emerald-600">{item.step}</span>
-                <h3 className="mt-3 mb-3 text-lg font-bold text-gray-800">{item.title}</h3>
-                <p className="text-sm leading-6 text-gray-600">{item.desc}</p>
-              </article>
-            ))}
-          </div>
-
-          <div className="mt-8 rounded-2xl border border-amber-200 bg-amber-50 px-6 py-5 text-sm leading-7 text-amber-950">
-            <strong>双轨空间说明：</strong>个人体验空间主要用于学习和尝试，结果不会自动反馈到系统现状；只有在“全班共享现状空间”中完成并保存的修改，才会影响后续课程成果。
-          </div>
-        </div>
-      </section>
-
-      {/* Theory Learning Section */}
-      <section id="theory-learning" className="theory-section py-24 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-7xl mx-auto">
-          <div className="theory-section-header text-center mb-12">
-            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/16 text-white mb-6 border border-white/20">
-              <BookOpen className="w-4 h-4" />
-              <span className="text-sm font-medium">理论学习</span>
-            </div>
-            <h2 className="text-3xl sm:text-4xl font-bold text-white mb-4">
-              村庄规划理论学习
-            </h2>
-            <p className="text-white/78 max-w-3xl mx-auto leading-relaxed">
-              以课程 PPT 为理论依据，在米埗村中寻找空间证据；每个章节任务都可一键进入对应地图、图层与协作情境。
-            </p>
-          </div>
-
-          <div className="theory-path">
-            {theoryPhases.map((phase, phaseIndex) => (
-              <section className="theory-phase" key={phase.title}>
-                <header className="theory-phase-header">
-                  <span>{phaseIndex + 1}</span>
-                  <div><h3>{phase.title}</h3><p>{phase.description}</p></div>
-                </header>
-                <div className="theory-grid">
-                  {phase.lessonIds.map((lessonId) => lessons.find((lesson) => lesson.id === lessonId)).filter((lesson): lesson is Lesson => !!lesson).map((lesson) => {
-                    const index = lessons.findIndex((item) => item.id === lesson.id);
-                    const isCompleted = !!completedLessons[lesson.id];
-                    const hasStarted = !!localStorage.getItem(`${lesson.id}_current_step`);
-                    const buttonLabel = isCompleted ? '重新学习' : hasStarted ? '继续学习' : '开始学习';
-                    return (
-                      <article
-                        key={lesson.id}
-                        className={`theory-card theory-card-open ${isCompleted ? 'theory-card-completed' : ''}`}
-                        onClick={() => openLessonModal(lesson.id)}
-                      >
-                        <div className="theory-card-top">
-                          <span className="theory-card-index">{String(index + 1).padStart(2, '0')}</span>
-                          <span className={`theory-status ${isCompleted ? 'theory-status-completed' : 'theory-status-open'}`}>
-                            {isCompleted ? <CheckCircle2 className="w-4 h-4" /> : <Clock className="w-4 h-4" />}
-                            {isCompleted ? '已完成' : lesson.tag}
-                          </span>
-                        </div>
-                        <div className="theory-card-subtitle">{lesson.shortTitle}</div>
-                        <h3>{lesson.number} {lesson.title}</h3>
-                        <p>{lesson.description}</p>
-                        <Button
-                          type="button"
-                          className="theory-card-btn theory-card-btn-open"
-                          onClick={(event) => {
-                            event.stopPropagation();
-                            openLessonModal(lesson.id);
-                          }}
+            <div className="theory-path">
+              {theoryPhases.map((phase, phaseIndex) => (
+                <section className="theory-phase" key={phase.title}>
+                  <header className="theory-phase-header">
+                    <span>{phaseIndex + 1}</span>
+                    <div><h3>{phase.title}</h3><p>{phase.description}</p></div>
+                  </header>
+                  <div className="theory-grid">
+                    {phase.lessonIds.map((lessonId) => lessons.find((lesson) => lesson.id === lessonId)).filter((lesson): lesson is Lesson => !!lesson).map((lesson) => {
+                      const index = lessons.findIndex((item) => item.id === lesson.id);
+                      const isCompleted = !!completedLessons[lesson.id];
+                      const hasStarted = !!localStorage.getItem(`${lesson.id}_current_step`);
+                      const buttonLabel = isCompleted ? '重新学习' : hasStarted ? '继续学习' : '开始学习';
+                      return (
+                        <article
+                          key={lesson.id}
+                          className={`theory-card theory-card-open ${isCompleted ? 'theory-card-completed' : ''}`}
+                          onClick={() => openLessonModal(lesson.id)}
                         >
-                          {buttonLabel}
-                          <ArrowRight className="w-4 h-4" />
-                        </Button>
-                      </article>
-                    );
-                  })}
-                </div>
-              </section>
-            ))}
+                          <div className="theory-card-top">
+                            <span className="theory-card-index">{String(index + 1).padStart(2, '0')}</span>
+                            <span className={`theory-status ${isCompleted ? 'theory-status-completed' : 'theory-status-open'}`}>
+                              {isCompleted ? <CheckCircle2 className="w-4 h-4" /> : <Clock className="w-4 h-4" />}
+                              {isCompleted ? '已完成' : lesson.tag}
+                            </span>
+                          </div>
+                          <div className="theory-card-subtitle">{lesson.shortTitle}</div>
+                          <h3>{lesson.number} {lesson.title}</h3>
+                          <p>{lesson.description}</p>
+                          <Button
+                            type="button"
+                            className="theory-card-btn theory-card-btn-open"
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              openLessonModal(lesson.id);
+                            }}
+                          >
+                            {buttonLabel}
+                            <ArrowRight className="w-4 h-4" />
+                          </Button>
+                        </article>
+                      );
+                    })}
+                  </div>
+                </section>
+              ))}
+            </div>
           </div>
-        </div>
-      </section>
+        </main>
+      )}
 
-      <section id="case-studies" className="scroll-mt-16 bg-green-50/60 px-4 py-20 sm:px-6 lg:px-8" aria-labelledby="case-studies-title">
-        <div className="max-w-7xl mx-auto">
-          <h2 id="case-studies-title" className="text-3xl sm:text-4xl font-bold text-gray-800">案例学习</h2>
-          <div className="mt-8 grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-6">
-            {CASE_STUDIES.map(item=><a key={item.url} href={item.url} target="_blank" rel="noopener noreferrer" className="group flex flex-col rounded-2xl bg-white/85 border border-green-100 p-6 transition hover:shadow-lg hover:border-green-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-green-600">
-              <span className="self-start text-xs font-medium text-green-700 bg-green-50 rounded-full px-3 py-1">{item.tag}</span>
-              <h3 className="mt-4 text-lg font-semibold text-gray-800 leading-7">{item.title}</h3>
-              <p className="mt-3 text-sm text-gray-600 leading-6">{item.description}</p>
-              <p className="mt-auto pt-5 text-xs text-gray-500">{item.source}</p>
-              <span className="mt-4 inline-flex items-center gap-2 text-sm font-medium text-green-700">查看案例<ArrowRight className="w-4 h-4" /></span>
-            </a>)}
+      {page === 'cases' && (
+        <main className="home-inner-page home-cases-page" aria-labelledby="cases-title">
+          <div className="max-w-7xl mx-auto">
+            <div className="home-page-heading">
+              <a href="#home" className="home-return-link">返回首页</a>
+              <h1 id="cases-title" ref={pageHeading} tabIndex={-1}>案例开发</h1>
+              <p>浏览村庄规划与数字平台案例，为自己的规划实践寻找参考。</p>
+            </div>
+            <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-6">
+              {CASE_STUDIES.map((item) => (
+                <a
+                  key={item.url}
+                  href={item.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="group flex flex-col rounded-2xl bg-white/85 border border-green-100 p-6 transition hover:shadow-lg hover:border-green-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-green-600"
+                >
+                  <span className="self-start text-xs font-medium text-green-700 bg-green-50 rounded-full px-3 py-1">{item.tag}</span>
+                  <h3 className="mt-4 text-lg font-semibold text-gray-800 leading-7">{item.title}</h3>
+                  <p className="mt-3 text-sm text-gray-600 leading-6">{item.description}</p>
+                  <p className="mt-auto pt-5 text-xs text-gray-500">{item.source}</p>
+                  <span className="mt-4 inline-flex items-center gap-2 text-sm font-medium text-green-700">
+                    查看案例<ArrowRight className="w-4 h-4" aria-hidden="true" />
+                  </span>
+                </a>
+              ))}
+            </div>
           </div>
-        </div>
-      </section>
+        </main>
+      )}
 
-      <section id="practice" className="scroll-mt-16 px-4 py-20 sm:px-6 lg:px-8" aria-labelledby="practice-title">
-        <div className="mx-auto max-w-7xl rounded-3xl bg-gradient-hero px-6 py-12 text-center sm:p-16">
-          <h2 id="practice-title" className="mb-6 text-3xl font-bold text-white sm:text-4xl">开始实践</h2>
-          <Button
-            size="lg"
-            className="gap-3 rounded-xl bg-white px-8 py-6 text-lg font-semibold text-green-700 shadow-xl hover:bg-gray-100"
-            onClick={requestEnterPlatform}
-          >
-            立即进入平台
-            <ArrowRight className="w-5 h-5" />
-          </Button>
-        </div>
-      </section>
-
-      {activeLesson && (
+      {page === 'theory' && activeLesson && (
         <div className="lesson-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="lesson-modal-title">
           <div className="lesson-modal">
             <div className="lesson-modal-header">
@@ -1182,53 +957,6 @@ function App() {
         </div>
       )}
 
-      {/* Back to Top */}
-      <button
-        onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-        className={`fixed bottom-8 right-8 z-50 w-12 h-12 rounded-full bg-white/90 backdrop-blur-sm border border-green-200 text-green-700 shadow-lg flex items-center justify-center transition-all duration-300 hover:bg-white hover:shadow-xl hover:-translate-y-1 ${showBackTop ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4 pointer-events-none'}`}
-        aria-label="回到顶部"
-      >
-        <ArrowUp className="w-5 h-5" />
-      </button>
-
-      {/* Footer */}
-      <footer className="py-12 px-4 sm:px-6 lg:px-8 bg-gray-900 text-white">
-        <div className="max-w-7xl mx-auto">
-          <div className="grid md:grid-cols-4 gap-8 mb-8">
-            <div className="md:col-span-2">
-              <div className="flex items-center gap-3 mb-4">
-                <div className="w-10 h-10 bg-gradient-to-br from-green-500 to-emerald-400 rounded-xl flex items-center justify-center">
-                  <Trees className="w-6 h-6 text-white" />
-                </div>
-                <span className="text-xl font-bold">村庄规划互动平台</span>
-              </div>
-              <p className="text-gray-400 max-w-sm">
-                致力于通过数字化技术，推动村庄规划的科学化、民主化、可视化发展
-              </p>
-            </div>
-            <div>
-              <h4 className="font-semibold mb-4">快速链接</h4>
-              <ul className="space-y-2 text-gray-400">
-                <li><button onClick={() => scrollToSection('platform-guide')} className="hover:text-white transition-colors">平台说明</button></li>
-                <li><button onClick={() => scrollToSection('theory-learning')} className="hover:text-white transition-colors">理论学习</button></li>
-                <li><button onClick={() => scrollToSection('case-studies')} className="hover:text-white transition-colors">案例学习</button></li>
-                <li><button onClick={() => scrollToSection('practice')} className="hover:text-white transition-colors">开始实践</button></li>
-              </ul>
-            </div>
-            <div>
-              <h4 className="font-semibold mb-4">联系我们</h4>
-              <ul className="space-y-2 text-gray-400">
-                <li>邮箱：contact@village-planning.com</li>
-                <li>电话：400-123-4567</li>
-                <li>地址：某某省某某市某某区</li>
-              </ul>
-            </div>
-          </div>
-          <div className="pt-8 border-t border-gray-800 text-center text-gray-500 text-sm">
-            © 2024 中国区域协调发展与乡村建设研究院. 保留所有权利.
-          </div>
-        </div>
-      </footer>
     </div>
   );
 }

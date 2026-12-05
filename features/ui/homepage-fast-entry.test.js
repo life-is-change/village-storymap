@@ -8,11 +8,8 @@ const { resolveHomepageCommand } = require("../villages/village-model.js");
 
 test("both homepage entry buttons are wired to the same selected-village request", () => {
   const source = fs.readFileSync(path.resolve(__dirname, '../../homepage/src/App.tsx'), 'utf8');
-  for (const label of ['进入互动平台', '立即进入平台']) {
-    const button = source.match(new RegExp(`<Button\\b([^>]*)>\\s*${label}`));
-    assert.ok(button, `${label} button exists`);
-    assert.match(button[1], /onClick=\{requestEnterPlatform\}/, `${label} must post its selected village`);
-  }
+  assert.match(source, /<button[^>]*className="home-nav-link"[^>]*onClick=\{requestEnterPlatform\}/);
+  assert.match(source, /<button[^>]*onClick=\{requestEnterPlatform\}[^>]*className="home-module home-module-primary"/);
 });
 
 test("homepage entry clicks reach React even while the legacy identity bridge is bound", () => {
@@ -33,7 +30,7 @@ test("homepage entry clicks reach React even while the legacy identity bridge is
     normalizeBridgeButtonLabel: value => value.trim(),
     statusBadge: { click() { legacyClicks += 1; } }
   });
-  for (const label of ['进入互动平台', '立即进入平台']) {
+  for (const label of ['进入互动平台', '开始实践']) {
     let blocked = false;
     const button = { textContent: label, matches: () => false };
     capture({ target: { closest: () => button },
