@@ -1521,6 +1521,10 @@ const ENABLE_SUPABASE_SYNC = (() => {
     return pickFirstValue(props, CODE_FIELDS);
   }
 
+  function getModelObjectCode(entity, binding) {
+    return binding?.object_code || entity?.__photoSourceCode || entity?.__sourceCode || "";
+  }
+
   function getEntityDisplayName(entity, fallbackCode = "") {
     const props = entityPropertiesToPlainObject(entity);
     return pickFirstValue(props, NAME_FIELDS) || fallbackCode || "Unnamed Building";
@@ -2315,10 +2319,15 @@ const ENABLE_SUPABASE_SYNC = (() => {
     return data || [];
   }
 
-  async function fetchSingle3DEdit(sourceCode) {
+  async function fetchSingle3DEdit(entity) {
+    const sourceCode = entity.__sourceCode;
     if(window.VillageBusinessServices?.survey){
       const c=getActiveVillage3DContext(),spaceId=getActualLinkedSpaceIdFor3D();
-      return window.VillageBusinessServices.survey.execute('survey.getAttributes',{teachingProjectId:c.teachingProjectId,villageId:c.villageId,spaceId,objectCode:sourceCode,objectType:MODEL_BASE_OBJECT_TYPE+'__'+spaceId});
+      const objectCode = getModelObjectCode(entity);
+      const params = {teachingProjectId:c.teachingProjectId,villageId:c.villageId,spaceId,objectCode,objectType:MODEL_BASE_OBJECT_TYPE+'__'+spaceId};
+      const survey = window.VillageBusinessServices.survey;
+      const row = await survey.execute('survey.getAttributes',params);
+      return row ?? (objectCode !== sourceCode ? survey.execute('survey.getAttributes',{...params,objectCode:sourceCode}) : null);
     }
     const linkedSpaceId = getActualLinkedSpaceIdFor3D();
     const objectType = linkedSpaceId ? `${MODEL_BASE_OBJECT_TYPE}__${linkedSpaceId}` : null;
@@ -2339,10 +2348,11 @@ const ENABLE_SUPABASE_SYNC = (() => {
     return data?.data || null;
   }
 
-  async function saveSingle3DEdit(sourceCode, payload) {
+  async function saveSingle3DEdit(entity, payload) {
+    const sourceCode = entity.__sourceCode;
     if(window.VillageBusinessServices?.survey){
       const c=getActiveVillage3DContext(),spaceId=getActualLinkedSpaceIdFor3D();
-      return window.VillageBusinessServices.survey.execute('survey.saveAttributes',{teachingProjectId:c.teachingProjectId,villageId:c.villageId,spaceId,objectCode:sourceCode,objectType:MODEL_BASE_OBJECT_TYPE+'__'+spaceId,data:payload,requestId:crypto.randomUUID()});
+      return window.VillageBusinessServices.survey.execute('survey.saveAttributes',{teachingProjectId:c.teachingProjectId,villageId:c.villageId,spaceId,objectCode:getModelObjectCode(entity),objectType:MODEL_BASE_OBJECT_TYPE+'__'+spaceId,data:payload,requestId:crypto.randomUUID()});
     }
     const linkedSpaceId = getActualLinkedSpaceIdFor3D();
     const objectType = linkedSpaceId ? `${MODEL_BASE_OBJECT_TYPE}__${linkedSpaceId}` : null;
@@ -3407,7 +3417,7 @@ const ENABLE_SUPABASE_SYNC = (() => {
     const fetchObjectEdits = window.__fetchObjectEdits;
     const [sharedResult, editResult, libraryResult] = await Promise.allSettled([
       Promise.resolve().then(() => fetchObjectEdits?.(sourceCode, `building__${linkedSpaceId}`) || null),
-      Promise.resolve().then(() => fetchSingle3DEdit(sourceCode)),
+      Promise.resolve().then(() => fetchSingle3DEdit(entity)),
       Promise.resolve().then(() => refreshCurrentModelLibrary(sourceCode))
     ]);
     if (!isCurrent()) return;
@@ -3508,6 +3518,7 @@ const ENABLE_SUPABASE_SYNC = (() => {
     const targetSpaceId = String(payload.spaceId || linkedSpaceId || "current").trim() || "current";
     const fallbackCode = activeEntity?.__sourceCode || currentSelectedEntityCode;
     const sourceCode = normalizeCode(payload.sourceCode || fallbackCode);
+    const objectCode = getModelObjectCode(entityMap.get(sourceCode)) || String(payload.sourceCode || fallbackCode || "").trim();
     const glbBuffer = payload.glbBuffer;
 
     if (!sourceCode || !(glbBuffer instanceof ArrayBuffer)) return;
@@ -3545,7 +3556,7 @@ const ENABLE_SUPABASE_SYNC = (() => {
         scale, heading, heightOffset, offsetX, offsetY, stretchX, stretchY, snapToBase: true
       };
       const { asset, signedUrl } = await window.GroupModelLibraryModule.uploadAndPlaceModel({
-        library, file, name: modelName, scope, spaceId: targetSpaceId, objectCode: sourceCode, transform
+        library, file, name: modelName, scope, spaceId: targetSpaceId, objectCode, transform
       });
       const normalization = asset.normalization;
       const normalized = normalization?.normalized === true;
@@ -3813,7 +3824,7 @@ const ENABLE_SUPABASE_SYNC = (() => {
       const binding = currentLibraryBinding?.space_id === linkedSpaceId
         && normalizeCode(currentLibraryBinding.object_code) === normalizeCode(entity.__sourceCode)
         ? currentLibraryBinding : null;
-      const existingEditData = (await fetchSingle3DEdit(entity.__sourceCode)) || {};
+      const existingEditData = (await fetchSingle3DEdit(entity)) || {};
       let baseMerged = { ...(baseRow || {}), ...existingEditData };
       const runtimeState = getRuntimeGeneratedModelState(linkedSpaceId, entity.__sourceCode);
       if (!runtimeState && binding?.group_model_assets?.storage_path) {
@@ -3879,7 +3890,7 @@ const ENABLE_SUPABASE_SYNC = (() => {
           } else if (runtimeState) {
             setRuntimeGeneratedModelState(linkedSpaceId, entity.__sourceCode, payload);
           } else {
-            await saveSingle3DEdit(entity.__sourceCode, payload);
+            await saveSingle3DEdit(entity, payload);
           }
 
           await applyModelStateToEntity(entity, payload);
@@ -4045,8 +4056,8 @@ const ENABLE_SUPABASE_SYNC = (() => {
         await window.GroupModelLibraryModule.restoreBuildingModel({
           library: getGroupModelLibrary(),
           spaceId: linkedSpaceId,
-          objectCode: binding?.object_code || entity.__sourceCode,
-          clearLegacy: () => saveSingle3DEdit(entity.__sourceCode, payload)
+          objectCode: getModelObjectCode(entity, binding),
+          clearLegacy: () => saveSingle3DEdit(entity, payload)
         });
         clearRuntimeGeneratedModelState(linkedSpaceId, entity.__sourceCode);
         removeReplacementModel(entity.__sourceCode);
@@ -4077,7 +4088,7 @@ const ENABLE_SUPABASE_SYNC = (() => {
           await getGroupModelLibrary().placeAsset({
             assetId: asset.id,
             spaceId: linkedSpaceId,
-            objectCode: binding?.object_code || entity.__sourceCode,
+            objectCode: getModelObjectCode(entity, binding),
             transform: {
               scale: inputs.modelScale ?? 1,
               heading: inputs.modelHeading ?? 0,
@@ -4100,7 +4111,7 @@ const ENABLE_SUPABASE_SYNC = (() => {
           });
           Object.assign(payload,inputs);
           clearRuntimeGeneratedModelState(linkedSpaceId, entity.__sourceCode);
-          await saveSingle3DEdit(entity.__sourceCode, payload);
+          if (!window.VillageBusinessServices?.models) await saveSingle3DEdit(entity, payload);
           await applyModelStateToEntity(entity, payload);
           if (statusEl) statusEl.textContent = "模型已替换并记录操作。";
           await showEntityInfo(entity);
@@ -4155,7 +4166,7 @@ const ENABLE_SUPABASE_SYNC = (() => {
             metersPerUnit: Number(byId('groupModelUnitSelect')?.value || 1),
             scope: getCurrentModelLibraryScope(),
             spaceId: linkedSpaceId,
-            objectCode: binding?.object_code || entity.__sourceCode,
+            objectCode: getModelObjectCode(entity, binding),
             transform
           });
           if(getActualLinkedSpaceIdFor3D()!==linkedSpaceId){if(uploadStatus)uploadStatus.textContent='模型已保存到原空间，请返回原空间查看。';return;}
@@ -4171,7 +4182,7 @@ const ENABLE_SUPABASE_SYNC = (() => {
             modelExpectedWidth:asset.normalization.size[2],modelScale:10,modelSnapToBase:'1'
           });
           clearRuntimeGeneratedModelState(linkedSpaceId, entity.__sourceCode);
-          await saveSingle3DEdit(entity.__sourceCode, payload);
+          if (!window.VillageBusinessServices?.models) await saveSingle3DEdit(entity, payload);
           await applyModelStateToEntity(entity, payload);
           if (uploadStatus) uploadStatus.textContent = "原文件已保留，轻量版本已自动准备并应用；远处使用轻量模型或白模。";
           await showEntityInfo(entity);

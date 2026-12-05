@@ -5,6 +5,7 @@ const source = fs.readFileSync(path.join(__dirname, '../../app-3d.js'), 'utf8');
 const group = require('./group-model-library');
 const { runBoundedTasks } = require('../data/effective-building-features');
 const handlerSource = source.slice(source.indexOf('  async function handleHouseGeneratorModelMessage('), source.indexOf('  async function fetchHouseGeneratorPhotoMaterials('));
+const modelCodeSource = source.slice(source.indexOf('  function getModelObjectCode('), source.indexOf('  function getEntityDisplayName('));
 const restoreSource = source.slice(source.indexOf('  async function applyCurrent3DSpaceToScene('), source.indexOf('  const loadBuildings =', source.indexOf('  async function applyCurrent3DSpaceToScene(')));
 const tick = () => new Promise(resolve => setImmediate(resolve));
 function fixture({ failPlacement = false, gate = Promise.resolve() } = {}) {
@@ -49,7 +50,7 @@ function fixture({ failPlacement = false, gate = Promise.resolve() } = {}) {
     data: { type: sandbox.HOUSE_GENERATOR_MESSAGE_TYPE, payload: { requestId: 'request', sourceCode: '52',
       spaceId: 'S', presetId: 'photo-run', glbBuffer: new ArrayBuffer(24), modelScale: 10,
       modelMetrics: { totalHeight: 8, length: 16.7, width: 11 } } } };
-  const handle = vm.runInNewContext(handlerSource + ';handleHouseGeneratorModelMessage', sandbox);
+  const handle = vm.runInNewContext(modelCodeSource + handlerSource + ';handleHouseGeneratorModelMessage', sandbox);
   return { sandbox, event, handle, assets, bindings, acknowledgements, renders, runtime, library };
 }
 test('generated GLB and building binding survive discarding all in-memory generated states', async () => {

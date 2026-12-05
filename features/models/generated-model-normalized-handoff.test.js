@@ -4,6 +4,7 @@ const fs = require('node:fs'), path = require('node:path'), vm = require('node:v
 const source = fs.readFileSync(path.join(__dirname, '../../app-3d.js'), 'utf8');
 const group = require('./group-model-library');
 const { runBoundedTasks } = require('../data/effective-building-features');
+const modelCodeSource = source.slice(source.indexOf('  function getModelObjectCode('), source.indexOf('  function getEntityDisplayName('));
 const handler = source.slice(source.indexOf('  async function handleHouseGeneratorModelMessage('), source.indexOf('  async function fetchHouseGeneratorPhotoMaterials('));
 const restore = source.slice(source.indexOf('  async function applyCurrent3DSpaceToScene('), source.indexOf('  const loadBuildings =', source.indexOf('  async function applyCurrent3DSpaceToScene(')));
 
@@ -37,7 +38,7 @@ test('normalized facade warm render and a fresh group viewer restore share ancho
     type: context.HOUSE_GENERATOR_MESSAGE_TYPE, payload: { sourceCode: '52', spaceId: 'S', glbBuffer: new ArrayBuffer(24), modelScale: 20,
       modelSnapToBase: false, modelMetrics: { length: 16.7, totalHeight: 8, width: 11 } },
   } };
-  await vm.runInNewContext(handler + ';handleHouseGeneratorModelMessage', context)(event);
+  await vm.runInNewContext(modelCodeSource + handler + ';handleHouseGeneratorModelMessage', context)(event);
   assert.equal(replies[0].payload.saved, true);
   assert.equal(warm[0].modelNormalized, true);
   assert.equal(warm[0].modelLowStoragePath, metadata.lowStoragePath);
