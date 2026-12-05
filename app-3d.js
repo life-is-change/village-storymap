@@ -1578,6 +1578,12 @@ const ENABLE_SUPABASE_SYNC = (() => {
     }
   }
 
+  function setReplacementOutline(primitive, selected) {
+    if (!primitive) return;
+    if (selected) primitive.silhouetteColor = ACTIVE_OUTLINE_COLOR;
+    primitive.silhouetteSize = selected ? 3.0 : 0;
+  }
+
   function refreshAllEntityVisualStates() {
     entityMap.forEach((entity, key) => {
       if (!entity || !entity.polygon) return;
@@ -1586,6 +1592,7 @@ const ENABLE_SUPABASE_SYNC = (() => {
       const hasReplacement = !!replacementItem;
       const hasRenderableReplacement = !!replacementItem?.primitive && replacementItem.primitive.show !== false;
       setEntityReplacementVisual(entity, hasReplacement, hasRenderableReplacement);
+      setReplacementOutline(replacementItem?.primitive, activeEntity === entity);
     });
 
     viewer?.scene.requestRender();
@@ -1593,6 +1600,7 @@ const ENABLE_SUPABASE_SYNC = (() => {
 
   function clearActiveEntity() {
     activeEntity = null;
+    window.__active3DEntityCode = null;
     refreshAllEntityVisualStates();
     updateReplacementResidency();
   }
@@ -2855,8 +2863,7 @@ const ENABLE_SUPABASE_SYNC = (() => {
           }
 
           primitive.debugShowBoundingVolume = false;
-          primitive.silhouetteColor = Cesium.Color.YELLOW;
-          primitive.silhouetteSize = activeEntity === entity ? 1.0 : 0;
+          setReplacementOutline(primitive, activeEntity === entity);
 
           console.log("GLB loaded successfully:", modelUrl);
           viewer.scene.requestRender();
