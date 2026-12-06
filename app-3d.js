@@ -3049,8 +3049,8 @@ const ENABLE_SUPABASE_SYNC = (() => {
     }
   }
 
-  async function applyCurrent3DSpaceToScene() {
-    resetSceneToBaseHeights();
+  async function applyCurrent3DSpaceToScene({ modelsOnly = false } = {}) {
+    if (!modelsOnly) resetSceneToBaseHeights();
 
     const linkedSpaceId = getActualLinkedSpaceIdFor3D();
     if (linkedSpaceId) {
@@ -3075,7 +3075,7 @@ const ENABLE_SUPABASE_SYNC = (() => {
 
         const data = item.data || {};
         const nextHeight = data["建筑高度"] ?? data["房屋高度"] ?? data.height;
-        if (nextHeight !== undefined && nextHeight !== null && String(nextHeight).trim() !== "") {
+        if (!modelsOnly && nextHeight !== undefined && nextHeight !== null && String(nextHeight).trim() !== "") {
           applyHeightToEntity(entity, nextHeight);
         }
 
@@ -4611,9 +4611,14 @@ const ENABLE_SUPABASE_SYNC = (() => {
 
   }
 
-  async function reload(selectCode, { preserveView = false } = {}) {
+  async function reload(selectCode, { preserveView = false, modelsOnly = false } = {}) {
     if (!initialized) {
       await enter();
+      return;
+    }
+
+    if (modelsOnly && buildingsDataSource && loadedBuildingsSpaceId === get3DLoadKey()) {
+      await applyCurrent3DSpaceToScene({ modelsOnly: true });
       return;
     }
 

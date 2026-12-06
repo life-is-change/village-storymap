@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const source = fs.readFileSync(path.join(__dirname, '../../app-3d.js'), 'utf8');
-const body = source.slice(source.indexOf('  async function applyCurrent3DSpaceToScene()'), source.indexOf('\n  async function loadRoads()'));
+const body = source.slice(source.indexOf('  async function applyCurrent3DSpaceToScene('), source.indexOf('\n  async function loadRoads()'));
 
 test('3D space reads edits and model bindings concurrently but applies edits before bindings', async () => {
   let release;
