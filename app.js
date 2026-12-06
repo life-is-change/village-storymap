@@ -3035,7 +3035,7 @@ async function ensureVillage3DLoaded() {
 
     await loadScriptOnce("features/3d/reality-inset.js?v=20261029-object-details", "reality-inset-script");
     await loadScriptOnce("features/models/group-model-library.js?v=20261020-unified-routing", "group-model-library-script");
-    await loadScriptOnce("app-3d.js?v=20261206-model-sync", "village-3d-script");
+    await loadScriptOnce("app-3d.js?v=20261206-model-editor", "village-3d-script");
 
     if (!window.Village3D || typeof window.Village3D.enter !== "function") {
       throw new Error("3D 模块加载完成但未找到 Village3D.enter。");
@@ -3654,6 +3654,7 @@ function focusGeometryWorkspace() {
 
 function setSurveyRealtimeState(state, detail) {
   surveyRealtimeState = state;
+  const wasConnected = surveyRealtimeState === "connected";
   if (surveyReviewPanelRoot) {
     surveyReviewPanelRoot.dataset.connectionState = state;
     if (state !== "disconnected") surveyReviewPanelRoot.title = "";
@@ -3666,6 +3667,12 @@ function setSurveyRealtimeState(state, detail) {
   }
   ensureBuildingEditorToolbar?.();
 }
+  if (wasConnected !== (state === "connected")
+    && getCurrentSpace()?.spaceType === "formal_shared"
+    && window.__is3DViewActive && window.__active3DEntityCode) {
+    void window.Village3D?.refreshEntityInfo?.(window.__active3DEntityCode)
+      .catch(error => console.warn("刷新三维建筑编辑权限失败", error));
+  }
 
 function isSharedSurveyConnectionReady() {
   return !["practice_shared", "formal_shared"].includes(getCurrentSpace()?.spaceType)
@@ -3674,6 +3681,7 @@ function isSharedSurveyConnectionReady() {
 
 async function syncSurveyRealtimeSubscription() {
   const space = getCurrentSpace();
+  if (window.VillageBusinessServices?.events) return syncBusinessEventSubscription();
   const isSharedSurvey = ["practice_shared", "formal_shared"].includes(space?.spaceType);
   if (!isSharedSurvey || !supabaseClient || !window.SurveyRealtimeControllerModule) {
     surveyRealtimeContextKey = "";

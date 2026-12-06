@@ -3408,7 +3408,6 @@ const ENABLE_SUPABASE_SYNC = (() => {
     const isCurrent = () => requestId === entityInfoRevision
       && activeEntity === entity && is3DViewActive()
       && getActualLinkedSpaceIdFor3D() === linkedSpaceId;
-    const allowEdit = get3DEditPolicy().canEditModel;
     const baseRow = buildBase3DRow(entity);
 
     // Show the picked object immediately; editing stays unavailable until its
@@ -3474,6 +3473,7 @@ const ENABLE_SUPABASE_SYNC = (() => {
     if (!isCurrent()) return;
     runtimeGeneratedState = getRuntimeGeneratedModelState(linkedSpaceId, sourceCode);
     if (runtimeGeneratedState) mergedRow = mergeRow(mergedRow, runtimeGeneratedState);
+    const allowEdit = get3DEditPolicy().canEditModel;
     infoPanel.innerHTML = `
       ${buildModelReplaceCardHtmlV3(mergedRow, allowEdit)}
       <div class="info-card">

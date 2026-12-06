@@ -38,6 +38,18 @@ test('leaving 3D while details are pending cannot replace the 2D info panel',asy
  f.s.visible=false;f.panel.innerHTML='2D details';f.release();await pending;
  assert.equal(f.panel.innerHTML,'2D details');
 });
+
+test('building details use the current edit permission when remote reads finish', async () => {
+ const f = fixture();
+ let connected = false;
+ f.s.get3DEditPolicy = () => ({canEditModel: connected});
+ f.s.buildModelReplaceCardHtmlV3 = (_row, canEdit) => canEdit ? 'model editor' : 'read only';
+ const pending = f.show(f.entity);
+ connected = true;
+ f.release();
+ await pending;
+ assert.match(f.panel.innerHTML, /model editor/);
+});
 test('fresh generated model remains the active details model instead of restoring an old library binding',async()=>{
  const f=fixture();let applied=0;
  f.s.getRuntimeGeneratedModelState=()=>({modelUrl:'blob:generated'});
