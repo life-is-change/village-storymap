@@ -71,3 +71,48 @@ test("guide opens figure-ground tools only after entering the personal space", a
   assert.equal(workbench.getActiveTaskId(), "");
   assert.equal(mounted.at(-1), null);
 });
+
+test("each practice task explains procedures, outcomes and tool design for its space", async () => {
+  let space;
+  const container = { innerHTML: "", addEventListener() {}, querySelector() {} };
+  const workbench = createCourseWorkbench({
+    container,
+    getSpace: () => space,
+    service: { loadContext: async () => ({ progress: { completedTaskIds: [] } }) }
+  });
+  const cases = {
+    formal_personal: {
+      "figure-ground-compose": /提交个人图底任务/,
+      "survey-collect": /个人校核/,
+      "building-model": /试做/,
+      "design-workspace": /个人方案/,
+      "simulation-workspace": /个人方案/
+    },
+    formal_shared: {
+      "survey-collect": /确认几何无误/,
+      "building-model": /还原村庄现状/
+    },
+    group_plan: {
+      "building-model": /新建 \/ 改建农房/,
+      "design-workspace": /小组方案/,
+      "simulation-workspace": /小组方案/
+    }
+  };
+  await workbench.init();
+  for (const [spaceType, examples] of Object.entries(cases)) {
+    space = { id: spaceType, spaceType };
+    workbench.syncSpace();
+    assert.doesNotMatch(container.innerHTML, /去个人空间做图底生产|记录任务完成/);
+    for (const { id, actionLabel } of getPracticeTasks(space)) {
+      await workbench.showTask(id);
+      const html = container.innerHTML;
+      assert.match(html, /操作步骤[\s\S]*<ol>[\s\S]*<li>/, id);
+      assert.match(html, /阶段成果/, id);
+      assert.match(html, /用 AI 自建工具/, id);
+      assert.match(html, examples[id], id);
+      assert.doesNotMatch(html, /data-complete-task|去个人空间做图底生产/, id);
+      if (actionLabel) assert.ok(html.includes(`data-practice-action="${id}"`), id);
+      assert.equal(html.includes("data-geoprocessing-panel-mount"), id === "figure-ground-compose");
+    }
+  }
+});

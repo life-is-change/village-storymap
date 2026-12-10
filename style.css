@@ -7187,6 +7187,7 @@ body.map-view-active .workspace-context-bar {
 
 .practice-task-shell .course-context-sections {
   gap: 0;
+  margin-top: 10px;
 }
 
 .practice-task-shell .course-context-section {
@@ -7195,6 +7196,36 @@ body.map-view-active .workspace-context-bar {
   border-top: 1px solid #dce7df;
   border-radius: 0;
   background: transparent;
+}
+
+.practice-task-shell .course-context-section h4,
+.practice-task-shell .course-context-section summary {
+  margin: 0 0 4px;
+  color: #247246;
+  font: inherit;
+  font-weight: 650;
+}
+
+.practice-task-shell .course-context-section summary {
+  cursor: pointer;
+}
+
+.practice-task-shell .course-context-section ol,
+.practice-task-shell .course-context-section p {
+  margin: 0;
+  color: #53675b;
+}
+
+.practice-task-shell .course-context-section ol {
+  padding-inline-start: 1.6em;
+}
+
+.practice-task-shell .course-context-section li + li {
+  margin-top: 4px;
+}
+
+.practice-task-shell .course-context-section li::marker {
+  font-weight: 650;
 }
 
 .practice-task-shell .course-task-drawer-actions {
