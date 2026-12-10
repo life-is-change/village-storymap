@@ -2327,7 +2327,15 @@ async function ensureCourseWorkbenchInitialized() {
     logger: activityLogger,
     getUser: getCourseUser,
     showToast,
+    getSpace: getCurrentSpace,
     onOpenSceneStudio: () => openSceneStudioWorkspace(),
+    onNavigatePracticeSpace: navigatePracticeSpace,
+    onPrepareFigureGround: async () => {
+      if (!plan2dView?.classList.contains("active")) await switchTo2DView();
+      else await ensurePlanMap();
+    },
+    onPracticeAction: openPracticeAction,
+    onGroupJoined: syncSpacesFromSupabase,
     mountGeoprocessing: async (container) => {
       geoprocessingPanel?.destroy?.();
       geoprocessingAoiController?.destroy?.();
@@ -2337,8 +2345,9 @@ async function ensureCourseWorkbenchInitialized() {
       geoprocessingAoiController = null;
       geoprocessingResultPreview = null;
       villagePreviewController = null;
-      if (!container || !planMap || !supabaseClient) return;
+      if (!container || !planMap || !supabaseClient || !isDualTrackPersonalSpace(getCurrentSpace())) return;
       await coursePersonalSpaceReady;
+      if (!container.isConnected) return;
       if (!window.GeoprocessingClientModule || !window.GeoprocessingAoiModule
           || !window.VillagePreviewModule
           || !window.GeoprocessingResultLayersModule || !window.GeoprocessingPanelModule) return;
@@ -2350,6 +2359,7 @@ async function ensureCourseWorkbenchInitialized() {
       try { sourceStatus = await client.getSourceStatus(processingContext.villageId); } catch (_) {
         sourceStatus = { state: "stale", error_code: "SOURCE_STATUS_STALE" };
       }
+      if (!container.isConnected || !isDualTrackPersonalSpace(getCurrentSpace())) return;
       geoprocessingAoiController = window.GeoprocessingAoiModule.createAoiController({
         map: planMap,
         ol: window.__OL__,
@@ -2430,8 +2440,45 @@ async function ensureCourseWorkbenchInitialized() {
       updateWorkspaceContextBar(context);
     }
   });
+  if (workspaceStageLabel) {
+    workspaceStageLabel.onclick = async () => {
+      setCourseTaskSidebarExpanded(true);
+      await courseWorkbench.showTask("join-group");
+    };
+  }
   await courseWorkbench.init();
   return courseWorkbench;
+}
+
+async function navigatePracticeSpace(kinds) {
+  if (hasUnsavedGeometryEdits()) {
+    showToast("请先保存或放弃当前空间的编辑，再切换实践任务。", "info");
+    return false;
+  }
+  const kindOf = window.CourseWorkbenchModule.getPracticeSpaceKind;
+  const target = kinds.map((kind) => spaces.find((space) => kindOf(space) === kind)).find(Boolean);
+  if (!target) {
+    showToast("当前村庄没有可用于该任务的空间。", "info");
+    return false;
+  }
+  await handleSpaceSelect(target.id);
+  return getCurrentSpace()?.id === target.id;
+}
+
+async function openPracticeAction(taskId) {
+  if (taskId === "survey-collect") {
+    if (!plan2dView?.classList.contains("active")) await switchTo2DView();
+    setProjectSettingsOpen(true, "tools");
+  } else if (taskId === "building-model") {
+    if (!model3dView?.classList.contains("active")) await switchTo3DView();
+    showToast("请选择建筑，再从右侧对象面板生成或导入模型。", "info");
+  } else {
+    try {
+      await openSceneStudioWorkspace({ simulation: taskId === "simulation-workspace" });
+    } catch (error) {
+      showToast(error?.message || "实践工具打开失败。", "error");
+    }
+  }
 }
 
 async function recordCourseActivity(action, target = {}, metadata = {}) {
@@ -3374,25 +3421,18 @@ function ensureSceneStudioPlatformBridge() {
   return sceneStudioPlatformBridge;
 }
 
-async function openSceneStudioWorkspace() {
+async function openSceneStudioWorkspace({ simulation = false } = {}) {
   const user = window.VillageAuth?.getCurrentUser?.();
-  if (user?.id && !isAdminIdentity(user.name)) {
-    const inContext = space => space.teachingProjectId === activeVillageContext?.teachingProjectId
-      && space.villageId === activeVillageContext?.villageId;
-    const isPractice = activeVillageContext?.villageRole === "practice";
-    const groupId = courseWorkbench?.getContext?.()?.group?.id;
-    if (!isPractice && !groupId) return showToast("请先加入本学期小组，再进入正式村庄场景设计。", "info");
-    const target = isPractice
-      ? spaces.find(space => inContext(space) && space.spaceType === "practice_personal" && space.ownerId === user.id)
-      : spaces.find(space => inContext(space) && space.spaceType === "group_plan" && space.courseGroupId === groupId)
-        || spaces.find(space => inContext(space) && space.spaceType === "formal_shared");
-    if (!target) return showToast(isPractice ? "请先创建个人体验空间，再进入场景设计。" : "当前村庄缺少可用的方案基底，请刷新村庄后重试。", "info");
-    if (getCurrentSpace()?.id !== target.id) {
-      if (hasUnsavedGeometryEdits()) return showToast("请先处理当前地图草稿，再进入场景设计。", "info");
-      await handleSpaceSelect(target.id);
-    }
-    if (getCurrentSpace()?.id !== target.id) return;
+  const space = getCurrentSpace();
+  if (!user?.id) return showToast("请先登录。", "info");
+  const kind = window.CourseWorkbenchModule.getPracticeSpaceKind(space);
+  if (kind === "shared") return showToast("请在个人空间或小组空间打开此任务。", "info");
+  if (kind === "personal" && space.ownerId !== user.id) return showToast("请选择自己的个人空间。", "info");
+  if (kind === "group" && !isAdminIdentity(user.name)
+      && space.courseGroupId !== courseWorkbench?.getContext?.()?.group?.id) {
+    return showToast("请选择自己所在小组的方案空间。", "info");
   }
+  if (hasUnsavedGeometryEdits()) return showToast("请先处理当前地图草稿，再进入场景工作台。", "info");
   const previousView = getSceneStudioActiveView();
   sceneStudioMapHome ||= map2dEl?.parentNode || null;
   sceneStudioCesiumHome ||= cesiumContainerEl?.parentNode || null;
@@ -3442,7 +3482,12 @@ async function openSceneStudioWorkspace() {
       showToast(result.message || "公共空间设计工作台启动失败", "error");
       return result;
     }
-    showToast("已进入公共空间设计工作室", "success");
+    if (simulation) {
+      const opened = await result.instance.dispatch({ type: "simulation" });
+      if (!opened?.ok) showToast(opened?.message || "情境模拟暂时无法打开。", "error");
+    } else {
+      showToast("已进入公共空间设计工作室", "success");
+    }
     return result;
   } catch (error) {
     restoreOpeningView();
@@ -4689,6 +4734,7 @@ function getLayerIconSvg(layerKey) {
 
 function renderSpaceList() {
   const result = getSpacePanelModule().renderSpaceList(buildSpacePanelDeps());
+  courseWorkbench?.syncSpace?.();
   renderDiscussionUnread(discussionUnreadCount);
   updateWorkspaceContextBar();
   void refreshGroupBaselinePanel();
@@ -7183,17 +7229,14 @@ function clearTheoryPracticeContext() {
 function updateWorkspaceContextBar(context = activeCourseTaskContext) {
   if (context) activeCourseTaskContext = context;
   const course = window.CourseModelModule?.DEFAULT_COURSE;
-  const currentSpace = getCurrentSpace();
-  const stageTitle = activeTheoryPracticeContext?.stageLabel || context?.stage?.title || context?.task?.title || "课程实践";
 
   if (workspaceVillageLabel) {
     workspaceVillageLabel.textContent = activeVillageContext?.village?.name || course?.villageName || "米埗村";
   }
   if (workspaceStageLabel) {
-    workspaceStageLabel.textContent = stageTitle;
-    workspaceStageLabel.title = currentSpace?.title
-      ? `${stageTitle} · ${currentSpace.title}${activeTheoryPracticeContext?.instruction ? ` · ${activeTheoryPracticeContext.instruction}` : ""}`
-      : stageTitle;
+    const groupName = courseWorkbench?.getContext?.()?.group?.name;
+    workspaceStageLabel.textContent = groupName || "加入小组";
+    workspaceStageLabel.title = groupName ? `查看课程小组：${groupName}` : "输入组码加入课程小组";
   }
   void refreshSurveyReviewState();
   void syncSurveyRealtimeSubscription();

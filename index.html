@@ -9,7 +9,7 @@
   <!-- 主入口说明：根目录 index.html 是整合平台外壳，homepage/dist 只是被嵌入的首页子页面 -->
 
   <!-- 本地样式和地图/后端 SDK：style.css?v=20261104-interviews 控制平台整体布局，OpenLayers 用于 2D 地图，Supabase 用于登录和数据存储 -->
-  <link rel="stylesheet" href="style.css?v=20261205-photo-preview" />
+  <link rel="stylesheet" href="style.css?v=20261210-practice-navigation" />
   <link rel="stylesheet" href="3D_scenes_edit/style.css?v=20261105-curated" />
   <link rel="stylesheet" href="assets/vendor/openlayers-10.8.0/ol.css" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -89,7 +89,7 @@
             </button>
             <div class="workspace-context-identity">
               <span id="workspaceVillageLabel">米埗村</span>
-              <strong id="workspaceStageLabel">课程实践</strong>
+              <button id="workspaceStageLabel" class="workspace-group-button" type="button" title="输入组码加入课程小组">加入小组</button>
             </div>
             <div id="projectHeaderSelect" class="workspace-project-select" aria-label="当前村庄项目"></div>
             <div id="spaceHeaderSelect" class="workspace-space-select" aria-label="当前空间"></div>
@@ -354,7 +354,7 @@
   <script defer src="community-tasks.js"></script>
   <script defer src="features/ui/contour-utils.js?v=20260810-contour-fix"></script>
   <script defer src="features/ui/map-style.js?v=20261203-contours"></script>
-  <script defer src="features/ui/space-panel.js?v=20261203-settings-polish"></script>
+  <script defer src="features/ui/space-panel.js?v=20261210-practice-navigation"></script>
   <script defer src="features/ui/space-panel-events.js?v=20261203-settings"></script>
   <script defer src="features/ui/view-switcher.js?v=20261007-wait-chain2"></script>
   <script defer src="features/ui/surface-intent-controller.js?v=20260921-home-intent-lock"></script>
@@ -385,7 +385,7 @@
   <script defer src="features/geoprocessing/village-preview.js?v=20260926-aoi-draft-order"></script>
   <script defer src="features/geoprocessing/geoprocessing-result-layers.js?v=20260926-aoi-draft-order"></script>
   <script defer src="features/geoprocessing/geoprocessing-panel.js?v=20261105-processing-repair2"></script>
-  <script defer src="features/ui/course-workbench.js?v=20261203-steps"></script>
+  <script defer src="features/ui/course-workbench.js?v=20261210-practice-navigation"></script>
   <script defer src="features/survey/survey-review-model.js?v=20261029-object-details"></script>
   <script defer src="features/survey/survey-activity-model.js?v=20260908-survey-markers"></script>
   <script defer src="features/survey/survey-review-client.js?v=20261029-survey-models"></script>
@@ -429,7 +429,7 @@
   <script defer src="3D_scenes_edit/interaction_3d/cesium-ground-picker.js"></script>
   <script defer src="3D_scenes_edit/interaction_3d/cesium-scene-interactions.js?v=20261102-studio2"></script>
   <script defer src="3D_scenes_edit/integration/focus-mode.js?v=20261102-studio2"></script>
-  <script defer src="3D_scenes_edit/integration/platform-bridge.js?v=20261104-workspace-access-r2"></script>
+  <script defer src="3D_scenes_edit/integration/platform-bridge.js?v=20261210-practice-navigation"></script>
   <script defer src="3D_scenes_edit/index.js?v=20261106-market"></script>
   <script defer src="features/data/unified-operation-routes.js?v=20261104-home-permissions"></script>
   <script defer src="features/data/unified-api-client.js"></script>
@@ -442,7 +442,7 @@
   <script defer src="features/object-collaboration/object-interviews.js?v=20261104-interviews"></script>
   <script defer src="features/data/village-basemap-tiles.js?v=20261125-v2"></script>
   <script defer src="features/ui/photo-viewer.js?v=20261205-photo-preview"></script>
-  <script defer src="app.js?v=20261206-model-editor"></script>
+  <script defer src="app.js?v=20261210-practice-navigation"></script>
   <dialog id="photoViewer" class="photo-viewer" aria-label="照片预览">
     <div class="photo-viewer-toolbar">
       <button type="button" data-photo-viewer-out aria-label="缩小">−</button>

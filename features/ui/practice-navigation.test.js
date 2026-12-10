@@ -1,0 +1,54 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { createCourseWorkbench, getPracticeTasks, renderTaskNavigation } = require("./course-workbench.js");
+
+test("practice tools follow the active space and retain their Skill numbers", () => {
+  const personal = ["figure-ground-compose", "survey-collect", "building-model", "design-workspace", "simulation-workspace"];
+  const shared = ["survey-collect", "building-model"];
+  const group = ["building-model", "design-workspace", "simulation-workspace"];
+  for (const type of ["practice_personal", "formal_personal", "course_personal"]) {
+    assert.deepEqual(getPracticeTasks({ spaceType: type }).map(task => task.id), personal);
+  }
+  for (const type of ["practice_shared", "formal_shared"]) {
+    assert.deepEqual(getPracticeTasks({ spaceType: type }).map(task => task.id), shared);
+  }
+  assert.deepEqual(getPracticeTasks({ spaceType: "group_plan" }).map(task => task.id), group);
+  const html = renderTaskNavigation({ space: { spaceType: "formal_shared" } });
+  assert.match(html, /aria-label="3\. 建筑建模/);
+  assert.match(html, /实践任务总览/);
+  assert.doesNotMatch(html, /学习准备|现状诊断|成果提交|场景设计|情境模拟/);
+});
+
+test("guide opens figure-ground tools only after entering the personal space", async () => {
+  let space = { id: "shared", spaceType: "formal_shared", title: "班级共享现状" };
+  const mount = {};
+  const mounted = [];
+  const container = {
+    innerHTML: "",
+    addEventListener() {},
+    querySelector() { return mount; }
+  };
+  const workbench = createCourseWorkbench({
+    container,
+    getSpace: () => space,
+    service: { loadContext: async () => ({ progress: { completedTaskIds: [] } }) },
+    onNavigatePracticeSpace: async (kinds) => {
+      assert.deepEqual(kinds, ["personal"]);
+      space = { id: "personal", spaceType: "formal_personal", title: "个人空间" };
+      workbench.syncSpace();
+      return true;
+    },
+    onPrepareFigureGround: async () => assert.equal(space.id, "personal"),
+    mountGeoprocessing: (target) => mounted.push(target)
+  });
+  await workbench.init();
+  assert.match(container.innerHTML, /实践任务总览/);
+  assert.equal(mounted.at(-1), null);
+  await workbench.showTask("figure-ground-compose");
+  assert.equal(mounted.at(-1), mount);
+  assert.match(container.innerHTML, /当前空间[\s\S]*个人空间/);
+  space = { id: "shared", spaceType: "formal_shared" };
+  workbench.syncSpace();
+  assert.equal(workbench.getActiveTaskId(), "practice-overview");
+  assert.equal(mounted.at(-1), null);
+});

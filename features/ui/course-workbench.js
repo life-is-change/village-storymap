@@ -44,7 +44,45 @@
     submission: "成果提交"
   };
 
-  function renderTaskNavigation({ course = DEFAULT_COURSE, completedTaskIds = [], activeTaskId = "" }) {
+  const practiceTasks = [
+    { id: "figure-ground-compose", title: "图底生产", description: "划定范围，生成图底并保存到个人空间。", spaces: ["personal"] },
+    { id: "survey-collect", title: "调研与校核", description: "核对现状要素，关联照片、访谈和问题依据。", spaces: ["personal", "shared"], actionLabel: "打开图层与空间工具" },
+    { id: "building-model", title: "建筑建模", description: "在三维视图中选中建筑，再从对象面板生成或导入模型。", spaces: ["personal", "shared", "group"], actionLabel: "进入立体视图" },
+    { id: "design-workspace", title: "场景设计", description: "布置设施，检查场地尺度与通行，并保存方案。", spaces: ["personal", "group"], actionLabel: "开始场景设计" },
+    { id: "simulation-workspace", title: "情境模拟", description: "打开场景中的模拟工具，设置活动条件并比较方案。", spaces: ["personal", "group"], actionLabel: "打开情境模拟" }
+  ].map((task, index) => ({ ...task, number: index + 1 }));
+
+  function getPracticeSpaceKind(space) {
+    switch (space?.spaceType) {
+      case "course_personal":
+      case "practice_personal":
+      case "formal_personal": return "personal";
+      case "course_group":
+      case "group_plan": return "group";
+      default: return "shared";
+    }
+  }
+
+  function getPracticeTasks(space) {
+    return practiceTasks.filter((task) => task.spaces.includes(getPracticeSpaceKind(space)));
+  }
+
+  function renderTaskNavigation({ course = DEFAULT_COURSE, completedTaskIds = [], activeTaskId = "", space }) {
+    if (space !== undefined) {
+      const buttons = getPracticeTasks(space).map((task) => {
+        const active = task.id === activeTaskId;
+        const complete = completedTaskIds.includes(task.id);
+        return `<button type="button" class="course-task-rail-item${active ? " is-active" : ""}${complete ? " is-complete" : ""}"
+          data-course-task-id="${task.id}" aria-label="${task.number}. ${task.title}" ${active ? 'aria-current="step"' : ""}>
+          <span class="course-task-rail-number" aria-hidden="true">${task.number}</span>
+          <span class="course-task-rail-label">${task.title}</span>
+          ${complete ? '<span class="course-task-rail-complete" aria-hidden="true">✓</span>' : ""}
+        </button>`;
+      }).join("");
+      return `<button type="button" class="course-task-rail-item" data-practice-overview aria-label="实践任务总览"
+        ${activeTaskId === "practice-overview" ? 'aria-current="page"' : ""}>
+        <span class="course-task-rail-label">任务总览</span></button>${buttons}`;
+    }
     const activeTask = (course.tasks || []).find((task) => task.id === activeTaskId);
     return getStageProgress(course, completedTaskIds)
       .map((stage) => {
@@ -189,6 +227,36 @@
     `;
   }
 
+  function renderPracticeDashboard(space, activeTaskId, context, completedTaskIds) {
+    const allowed = getPracticeTasks(space);
+    const task = allowed.find((item) => item.id === activeTaskId);
+    const original = DEFAULT_COURSE.tasks.find((item) => item.id === task?.id);
+    const overview = !task && activeTaskId !== "join-group";
+    const kind = getPracticeSpaceKind(space);
+    const locationNames = { personal: "个人空间", shared: "班级共享现状", group: "小组空间" };
+    const guide = practiceTasks.map((item) => `<button type="button" class="practice-guide-task" data-course-task-id="${item.id}">
+      <span>${item.number}. ${item.title}</span><small>${item.spaces.map((key) => locationNames[key]).join(" ／ ")}</small>
+    </button>`).join("");
+    return `<div class="course-task-drawer-shell">
+      <header class="course-task-drawer-header">
+        <span class="course-eyebrow">当前空间</span>
+        <h2 class="practice-current-space">${escapeHtml(space?.title || locationNames[kind])}</h2>
+      </header>
+      <section class="course-task-drawer-body">
+        ${overview ? `<h3>实践任务总览</h3><div class="practice-guide-list">${guide}</div>` :
+          task ? `<h3>${task.title}</h3><p class="practice-task-description">${task.description}</p>
+            ${original ? renderTaskGuidance(original, context) : ""}` :
+          `<h3>课程小组</h3>${renderTaskGuidance({ id: "join-group" }, context)}`}
+      </section>
+      <footer class="course-task-drawer-actions">
+        ${task?.actionLabel ? `<button type="button" class="course-btn course-btn-primary" data-practice-action="${task.id}">${task.actionLabel}</button>` : ""}
+        ${original && !completedTaskIds.includes(task.id) ? `<button type="button" class="course-btn course-btn-secondary" data-complete-task="${task.id}">记录任务完成</button>` : ""}
+        ${kind === "shared" && !overview ? '<button type="button" class="course-btn course-btn-secondary" data-course-task-id="figure-ground-compose">去个人空间做图底生产</button>' : ""}
+        ${!overview ? '<button type="button" class="course-btn course-btn-secondary" data-practice-overview>实践任务总览</button>' : ""}
+      </footer>
+    </div>`;
+  }
+
   function createCourseWorkbench(deps = {}) {
     const course = deps.course || DEFAULT_COURSE;
     const container = deps.container;
@@ -199,9 +267,11 @@
     let activeTaskId = "";
     let bound = false;
     let refreshRun = null;
+    let renderedSpaceId;
 
     function notifyTaskChanged() {
-      const task = (course.tasks || []).find((item) => item.id === activeTaskId) || null;
+      const task = (course.tasks || []).find((item) => item.id === activeTaskId)
+        || practiceTasks.find((item) => item.id === activeTaskId) || null;
       const stage = (course.stages || []).find((item) => item.key === task?.stageKey) || null;
       deps.onTaskChanged?.({ task, stage });
     }
@@ -220,16 +290,25 @@
       const user = getUser();
       const progress = context?.progress || { completedTaskIds: [] };
       const nextTask = getNextTask(course, progress);
-      if (!activeTaskId) activeTaskId = nextTask?.id || course.tasks?.[0]?.id || "";
+      const space = deps.getSpace?.() || null;
+      renderedSpaceId = space?.id;
+      if (deps.getSpace) {
+        if (activeTaskId !== "join-group" && !getPracticeTasks(space).some((item) => item.id === activeTaskId)) {
+          activeTaskId = "practice-overview";
+        }
+      } else if (!activeTaskId) {
+        activeTaskId = nextTask?.id || course.tasks?.[0]?.id || "";
+      }
       if (navContainer) {
         navContainer.innerHTML = renderTaskNavigation({
           course,
           completedTaskIds: progress.completedTaskIds,
-          activeTaskId
+          activeTaskId,
+          space: deps.getSpace ? space : undefined
         });
       }
       if (container) {
-        container.innerHTML = renderDashboard({
+        container.innerHTML = deps.getSpace ? renderPracticeDashboard(space, activeTaskId, context, progress.completedTaskIds) : renderDashboard({
           course,
           user,
           context: context || { group: null, progress },
@@ -268,7 +347,16 @@
     }
 
     async function showTask(taskId) {
-      activeTaskId = String(taskId || "");
+      const id = String(taskId || "");
+      if (deps.getSpace) {
+        const task = practiceTasks.find((item) => item.id === id);
+        if (task && !getPracticeTasks(deps.getSpace()).includes(task)) {
+          if (!await deps.onNavigatePracticeSpace?.(task.spaces)) return;
+          if (!getPracticeTasks(deps.getSpace()).includes(task)) return;
+        }
+        if (id === "figure-ground-compose") await deps.onPrepareFigureGround?.();
+      }
+      activeTaskId = id;
       render();
       await logAction("task_opened", { type: "task", id: activeTaskId }, {});
     }
@@ -285,8 +373,9 @@
         await logAction("group_joined", { type: "group", id: context.group?.id || "" }, {
           groupName: context.group?.name || ""
         });
-        activeTaskId = "learning-ready";
+        activeTaskId = deps.getSpace ? "practice-overview" : "learning-ready";
         await refresh();
+        await deps.onGroupJoined?.();
         deps.showToast?.(`已加入${context.group?.name || "小组"}`, "success");
       } catch (error) {
         deps.showToast?.(error?.message || "加入小组失败", "error");
@@ -294,6 +383,18 @@
     }
 
     async function handleClick(event) {
+      const overviewButton = event.target.closest?.("[data-practice-overview]");
+      if (overviewButton) {
+        deps.onTaskSelected?.();
+        await showTask("practice-overview");
+        return;
+      }
+      const practiceButton = event.target.closest?.("[data-practice-action]");
+      if (practiceButton) {
+        const task = getPracticeTasks(deps.getSpace?.()).find((item) => item.id === practiceButton.dataset.practiceAction);
+        if (task) await deps.onPracticeAction?.(task.id);
+        return;
+      }
       const sceneStudioButton = event.target.closest?.("[data-scene-studio-open]");
       if (sceneStudioButton) {
         const task = (course.tasks || []).find((item) => item.id === activeTaskId) || null;
@@ -312,8 +413,10 @@
         await service.setTaskComplete(taskId, true, getUser());
         await logAction("task_completed", { type: "task", id: taskId }, {});
         const updated = await refresh();
-        activeTaskId = getNextTask(course, updated.progress)?.id || taskId;
-        render();
+        if (!deps.getSpace) {
+          activeTaskId = getNextTask(course, updated.progress)?.id || taskId;
+          render();
+        }
         deps.showToast?.("任务进度已更新", "success");
         return;
       }
@@ -342,6 +445,9 @@
       refresh,
       showDashboard,
       showTask,
+      syncSpace: () => {
+        if (deps.getSpace && renderedSpaceId !== deps.getSpace()?.id) render();
+      },
       destroy,
       getContext: () => context,
       getActiveTaskId: () => activeTaskId
@@ -351,6 +457,8 @@
   return {
     escapeHtml,
     getTaskActionState,
+    getPracticeTasks,
+    getPracticeSpaceKind,
     renderTaskNavigation,
     renderDashboard,
     createCourseWorkbench

@@ -7115,6 +7115,63 @@ body.map-view-active .workspace-context-bar {
   text-overflow: ellipsis;
 }
 
+.workspace-group-button {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #193e2a;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.workspace-group-button:hover {
+  text-decoration: underline;
+}
+
+.practice-current-space {
+  margin: 4px 0 0;
+  font-size: 18px;
+}
+
+.practice-guide-list {
+  display: grid;
+  gap: 8px;
+}
+
+.practice-guide-task {
+  display: grid;
+  gap: 4px;
+  text-align: left;
+  padding: 10px 12px;
+  border: 1px solid #cfe2d5;
+  border-radius: 8px;
+  background: #fff;
+  color: #193e2a;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 650;
+}
+
+.practice-guide-task:hover,
+.course-task-rail-item[aria-current="page"] {
+  background: #def5e7;
+}
+
+.practice-guide-task small,
+.practice-task-description {
+  color: #475b50;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
 .workspace-space-select {
   width: 100%;
   min-width: 0;

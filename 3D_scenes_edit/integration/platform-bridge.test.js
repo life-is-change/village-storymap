@@ -128,3 +128,13 @@ test("practice students may open their own scene without a group", () => {
   assert.equal(own.context.spaceId, "personal");
   assert.equal(Bridge.buildSceneEditContext(state({ space: { ...space, ownerId: "user-2" }, group: null })).ok, false);
 });
+
+test("a formal village personal scene keeps the personal owner scope", () => {
+  const space = { id: "personal", spaceType: "formal_personal", ownerId: "user-1" };
+  const own = Bridge.buildSceneEditContext(state({ space }));
+  assert.equal(own.ok, true);
+  assert.equal(own.context.scopeKind, "practice_personal");
+  assert.equal(own.context.groupId, null);
+  const foreign = Bridge.buildSceneEditContext(state({ space: { ...space, ownerId: "user-2" } }));
+  assert.equal(foreign.code, "PERSONAL_SPACE_REQUIRED");
+});

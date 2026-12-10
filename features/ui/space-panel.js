@@ -94,20 +94,14 @@
         return space.title || "未命名空间";
       };
       const dropdownOptionsHtml = visibleSpaceGroups
-        .map((group) => `
-          <optgroup label="${deps.escapeHtml(group.label)}">
-            ${group.items
-              .map((space) => {
-                const displayText = getSpaceOptionDisplayText(space);
-                return `
-                  <option value="${deps.escapeHtml(space.id)}" ${space.id === currentSpaceId ? "selected" : ""}>
-                    ${deps.escapeHtml(displayText)}
-                  </option>
-                `;
-              })
-              .join("")}
-          </optgroup>
-        `)
+        .map((group) => {
+          const options = group.items.map((space) => `
+            <option value="${deps.escapeHtml(space.id)}" ${space.id === currentSpaceId ? "selected" : ""}>
+              ${deps.escapeHtml(getSpaceOptionDisplayText(space))}
+            </option>`).join("");
+          if (group.items.length === 1) return options;
+          return `<optgroup label="${deps.escapeHtml(group.label)}">${options}</optgroup>`;
+        })
         .join("");
 
       // ===== 2D/3D 视图切换（保留在浮动控件中，同时也在菜单中显示当前状态） =====

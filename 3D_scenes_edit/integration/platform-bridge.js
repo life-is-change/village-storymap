@@ -50,8 +50,11 @@
   function buildSceneEditContext(state) {
     if (state?.activeView === "overview") return fail("OVERVIEW_ACTIVE", "请先进入村庄的二维或三维视图");
     if (!state?.user?.id) return fail("USER_REQUIRED", "请先登录后再进入公共空间设计");
-    const isAdminSandbox = String(state?.role || "").toLowerCase() === "admin" && !state?.group?.id;
-    const isPersonal = state?.space?.spaceType === "practice_personal" && state.space.ownerId === state.user.id;
+    const isPersonal = ["practice_personal", "formal_personal", "course_personal"].includes(state?.space?.spaceType);
+    if (isPersonal && state.space.ownerId !== state.user.id) {
+      return fail("PERSONAL_SPACE_REQUIRED", "请选择自己的个人空间");
+    }
+    const isAdminSandbox = !isPersonal && String(state?.role || "").toLowerCase() === "admin" && !state?.group?.id;
     if (!isAdminSandbox && !isPersonal && !state?.group?.id) return fail("GROUP_REQUIRED", "当前课程尚未分配小组");
     const spaceId = state?.space?.actualSpaceId || state?.space?.id;
     if (!spaceId) return fail("SPACE_REQUIRED", "请先选择一个小组空间");
