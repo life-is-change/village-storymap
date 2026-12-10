@@ -72,7 +72,7 @@ test("guide opens figure-ground tools only after entering the personal space", a
   assert.equal(mounted.at(-1), null);
 });
 
-test("each practice task explains procedures, outcomes and tool design for its space", async () => {
+test("each practice task explains its workspace procedure and includes the full skill", async () => {
   let space;
   const container = { innerHTML: "", addEventListener() {}, querySelector() {} };
   const workbench = createCourseWorkbench({
@@ -98,6 +98,13 @@ test("each practice task explains procedures, outcomes and tool design for its s
       "simulation-workspace": /小组方案/
     }
   };
+  const skillTitles = {
+    "figure-ground-compose": "Skill-1 空间数据获取与规划图底构建",
+    "survey-collect": "Skill-2 空间要素校核与调查信息关联",
+    "building-model": "Skill-3 建筑三维模型生成与空间表达",
+    "design-workspace": "Skill-4 公共空间设施配置与场景构建",
+    "simulation-workspace": "Skill-5 村庄活动情景模拟与方案比较"
+  };
   await workbench.init();
   for (const [spaceType, examples] of Object.entries(cases)) {
     space = { id: spaceType, spaceType };
@@ -108,9 +115,10 @@ test("each practice task explains procedures, outcomes and tool design for its s
       const html = container.innerHTML;
       assert.match(html, /操作步骤[\s\S]*<ol>[\s\S]*<li>/, id);
       assert.match(html, /阶段成果/, id);
-      assert.match(html, /用 AI 自建工具/, id);
+      assert.ok(html.includes(`<summary>${skillTitles[id]}</summary>`), id);
+      assert.match(html, /<details[\s\S]*?<p>[^<]+<\/p>\s*<p>[^<]*例如[^<]+<\/p>\s*<\/details>/, id);
       assert.match(html, examples[id], id);
-      assert.doesNotMatch(html, /data-complete-task|去个人空间做图底生产/, id);
+      assert.doesNotMatch(html, /用 AI 自建工具|data-complete-task|去个人空间做图底生产/, id);
       if (actionLabel) assert.ok(html.includes(`data-practice-action="${id}"`), id);
       assert.equal(html.includes("data-geoprocessing-panel-mount"), id === "figure-ground-compose");
     }

@@ -7220,6 +7220,10 @@ body.map-view-active .workspace-context-bar {
   padding-inline-start: 1.6em;
 }
 
+.practice-task-shell .course-context-section p + p {
+  margin-top: 8px;
+}
+
 .practice-task-shell .course-context-section li + li {
   margin-top: 4px;
 }
