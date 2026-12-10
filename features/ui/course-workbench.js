@@ -79,8 +79,8 @@
           ${complete ? '<span class="course-task-rail-complete" aria-hidden="true">✓</span>' : ""}
         </button>`;
       }).join("");
-      return `<button type="button" class="course-task-rail-item" data-practice-overview aria-label="实践任务总览"
-        ${activeTaskId === "practice-overview" ? 'aria-current="page"' : ""}>
+      return `<button type="button" class="course-task-rail-item practice-overview-trigger" data-practice-overview
+        aria-label="实践任务总览" aria-haspopup="dialog" aria-controls="practiceOverviewDialog">
         <span class="course-task-rail-label">任务总览</span></button>${buttons}`;
     }
     const activeTask = (course.tasks || []).find((task) => task.id === activeTaskId);
@@ -227,32 +227,37 @@
     `;
   }
 
+  const practiceSpaceNames = { personal: "个人空间", shared: "班级共享现状", group: "小组空间" };
+
+  function renderPracticeGuide() {
+    return practiceTasks.map((item) => `<button type="button" class="practice-guide-task" data-course-task-id="${item.id}">
+      <span class="practice-guide-number" aria-hidden="true">${item.number}</span>
+      <span class="practice-guide-copy"><strong>${item.title}</strong><small>${item.spaces.map((key) => practiceSpaceNames[key]).join(" · ")}</small></span>
+      <span class="practice-guide-arrow" aria-hidden="true">›</span>
+    </button>`).join("");
+  }
+
   function renderPracticeDashboard(space, activeTaskId, context, completedTaskIds) {
     const allowed = getPracticeTasks(space);
     const task = allowed.find((item) => item.id === activeTaskId);
     const original = DEFAULT_COURSE.tasks.find((item) => item.id === task?.id);
-    const overview = !task && activeTaskId !== "join-group";
+    const joining = activeTaskId === "join-group";
     const kind = getPracticeSpaceKind(space);
-    const locationNames = { personal: "个人空间", shared: "班级共享现状", group: "小组空间" };
-    const guide = practiceTasks.map((item) => `<button type="button" class="practice-guide-task" data-course-task-id="${item.id}">
-      <span>${item.number}. ${item.title}</span><small>${item.spaces.map((key) => locationNames[key]).join(" ／ ")}</small>
-    </button>`).join("");
-    return `<div class="course-task-drawer-shell">
+    return `<div class="course-task-drawer-shell practice-task-shell">
       <header class="course-task-drawer-header">
         <span class="course-eyebrow">当前空间</span>
-        <h2 class="practice-current-space">${escapeHtml(space?.title || locationNames[kind])}</h2>
+        <h2 class="practice-current-space">${escapeHtml(space?.title || practiceSpaceNames[kind])}</h2>
       </header>
       <section class="course-task-drawer-body">
-        ${overview ? `<h3>实践任务总览</h3><div class="practice-guide-list">${guide}</div>` :
-          task ? `<h3>${task.title}</h3><p class="practice-task-description">${task.description}</p>
+        ${task ? `<h3>${task.title}</h3><p class="practice-task-description">${task.description}</p>
             ${original ? renderTaskGuidance(original, context) : ""}` :
-          `<h3>课程小组</h3>${renderTaskGuidance({ id: "join-group" }, context)}`}
+          joining ? `<h3>课程小组</h3>${renderTaskGuidance({ id: "join-group" }, context)}` :
+          '<p class="practice-task-description">从左侧选择一项任务开始实践。</p>'}
       </section>
       <footer class="course-task-drawer-actions">
         ${task?.actionLabel ? `<button type="button" class="course-btn course-btn-primary" data-practice-action="${task.id}">${task.actionLabel}</button>` : ""}
         ${original && !completedTaskIds.includes(task.id) ? `<button type="button" class="course-btn course-btn-secondary" data-complete-task="${task.id}">记录任务完成</button>` : ""}
-        ${kind === "shared" && !overview ? '<button type="button" class="course-btn course-btn-secondary" data-course-task-id="figure-ground-compose">去个人空间做图底生产</button>' : ""}
-        ${!overview ? '<button type="button" class="course-btn course-btn-secondary" data-practice-overview>实践任务总览</button>' : ""}
+        ${kind === "shared" && !joining ? '<button type="button" class="course-btn course-btn-secondary" data-course-task-id="figure-ground-compose">去个人空间做图底生产</button>' : ""}
       </footer>
     </div>`;
   }
@@ -261,6 +266,7 @@
     const course = deps.course || DEFAULT_COURSE;
     const container = deps.container;
     const navContainer = deps.navContainer;
+    const overviewDialog = deps.overviewDialog || root.document?.getElementById("practiceOverviewDialog");
     const service = deps.service;
     const logger = deps.logger;
     let context = null;
@@ -294,7 +300,7 @@
       renderedSpaceId = space?.id;
       if (deps.getSpace) {
         if (activeTaskId !== "join-group" && !getPracticeTasks(space).some((item) => item.id === activeTaskId)) {
-          activeTaskId = "practice-overview";
+          activeTaskId = "";
         }
       } else if (!activeTaskId) {
         activeTaskId = nextTask?.id || course.tasks?.[0]?.id || "";
@@ -373,7 +379,7 @@
         await logAction("group_joined", { type: "group", id: context.group?.id || "" }, {
           groupName: context.group?.name || ""
         });
-        activeTaskId = deps.getSpace ? "practice-overview" : "learning-ready";
+        activeTaskId = deps.getSpace ? "" : "learning-ready";
         await refresh();
         await deps.onGroupJoined?.();
         deps.showToast?.(`已加入${context.group?.name || "小组"}`, "success");
@@ -385,8 +391,10 @@
     async function handleClick(event) {
       const overviewButton = event.target.closest?.("[data-practice-overview]");
       if (overviewButton) {
-        deps.onTaskSelected?.();
-        await showTask("practice-overview");
+        if (overviewDialog && !overviewDialog.open) {
+          overviewDialog.querySelector(".practice-guide-list").innerHTML = renderPracticeGuide();
+          overviewDialog.showModal();
+        }
         return;
       }
       const practiceButton = event.target.closest?.("[data-practice-action]");
@@ -403,6 +411,7 @@
       }
       const taskButton = event.target.closest?.("[data-course-task-id]");
       if (taskButton) {
+        if (overviewDialog?.open) overviewDialog.close();
         deps.onTaskSelected?.();
         await showTask(taskButton.dataset.courseTaskId);
         return;
@@ -427,6 +436,7 @@
         container?.addEventListener("submit", handleSubmit);
         container?.addEventListener("click", handleClick);
         navContainer?.addEventListener("click", handleClick);
+        overviewDialog?.addEventListener("click", handleClick);
         bound = true;
       }
       return refresh();
@@ -437,6 +447,8 @@
       container?.removeEventListener("submit", handleSubmit);
       container?.removeEventListener("click", handleClick);
       navContainer?.removeEventListener("click", handleClick);
+      overviewDialog?.removeEventListener("click", handleClick);
+      if (overviewDialog?.open) overviewDialog.close();
       bound = false;
     }
 

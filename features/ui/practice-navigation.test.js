@@ -23,6 +23,17 @@ test("guide opens figure-ground tools only after entering the personal space", a
   let space = { id: "shared", spaceType: "formal_shared", title: "班级共享现状" };
   const mount = {};
   const mounted = [];
+  const overview = {
+    open: false,
+    list: { innerHTML: "" },
+    addEventListener(type, handler) { this[type] = handler; },
+    querySelector() { return this.list; },
+    showModal() { this.open = true; },
+    close() { this.open = false; }
+  };
+  const navContainer = {
+    addEventListener(type, handler) { this[type] = handler; }
+  };
   const container = {
     innerHTML: "",
     addEventListener() {},
@@ -30,6 +41,8 @@ test("guide opens figure-ground tools only after entering the personal space", a
   };
   const workbench = createCourseWorkbench({
     container,
+    navContainer,
+    overviewDialog: overview,
     getSpace: () => space,
     service: { loadContext: async () => ({ progress: { completedTaskIds: [] } }) },
     onNavigatePracticeSpace: async (kinds) => {
@@ -42,13 +55,19 @@ test("guide opens figure-ground tools only after entering the personal space", a
     mountGeoprocessing: (target) => mounted.push(target)
   });
   await workbench.init();
-  assert.match(container.innerHTML, /实践任务总览/);
+  assert.doesNotMatch(container.innerHTML, /practice-guide-list|情境模拟/);
   assert.equal(mounted.at(-1), null);
-  await workbench.showTask("figure-ground-compose");
+  await navContainer.click({ target: { closest: (selector) => selector === "[data-practice-overview]" ? {} : null } });
+  assert.equal(overview.open, true);
+  assert.equal((overview.list.innerHTML.match(/data-course-task-id=/g) || []).length, 5);
+  await overview.click({ target: {
+    closest: (selector) => selector === "[data-course-task-id]" ? { dataset: { courseTaskId: "figure-ground-compose" } } : null
+  } });
+  assert.equal(overview.open, false);
   assert.equal(mounted.at(-1), mount);
   assert.match(container.innerHTML, /当前空间[\s\S]*个人空间/);
   space = { id: "shared", spaceType: "formal_shared" };
   workbench.syncSpace();
-  assert.equal(workbench.getActiveTaskId(), "practice-overview");
+  assert.equal(workbench.getActiveTaskId(), "");
   assert.equal(mounted.at(-1), null);
 });

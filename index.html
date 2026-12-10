@@ -9,7 +9,7 @@
   <!-- 主入口说明：根目录 index.html 是整合平台外壳，homepage/dist 只是被嵌入的首页子页面 -->
 
   <!-- 本地样式和地图/后端 SDK：style.css?v=20261104-interviews 控制平台整体布局，OpenLayers 用于 2D 地图，Supabase 用于登录和数据存储 -->
-  <link rel="stylesheet" href="style.css?v=20261210-practice-navigation-r2" />
+  <link rel="stylesheet" href="style.css?v=20261210-practice-dialog" />
   <link rel="stylesheet" href="3D_scenes_edit/style.css?v=20261105-curated" />
   <link rel="stylesheet" href="assets/vendor/openlayers-10.8.0/ol.css" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -385,13 +385,13 @@
   <script defer src="features/geoprocessing/village-preview.js?v=20260926-aoi-draft-order"></script>
   <script defer src="features/geoprocessing/geoprocessing-result-layers.js?v=20260926-aoi-draft-order"></script>
   <script defer src="features/geoprocessing/geoprocessing-panel.js?v=20261105-processing-repair2"></script>
-  <script defer src="features/ui/course-workbench.js?v=20261210-practice-navigation"></script>
+  <script defer src="features/ui/course-workbench.js?v=20261210-practice-dialog"></script>
   <script defer src="features/survey/survey-review-model.js?v=20261029-object-details"></script>
   <script defer src="features/survey/survey-activity-model.js?v=20260908-survey-markers"></script>
   <script defer src="features/survey/survey-review-client.js?v=20261029-survey-models"></script>
   <script defer src="features/survey/survey-review-panel.js?v=20261104-interviews"></script>
   <script defer src="features/survey/survey-realtime-controller.js?v=20261030-sync-recovery"></script>
-  <script defer src="features/data/data-service.js?v=20260911-photo-security"></script>
+  <script defer src="features/data/data-service.js?v=20261130-photo-upload"></script>
   <script defer src="features/data/feature-edit-session.js"></script>
   <script defer src="features/data/feature-db.js?v=20260607-delete-tombstone"></script>
   <script defer src="features/data/copy-space-seed.js"></script>
@@ -443,6 +443,15 @@
   <script defer src="features/data/village-basemap-tiles.js?v=20261125-v2"></script>
   <script defer src="features/ui/photo-viewer.js?v=20261205-photo-preview"></script>
   <script defer src="app.js?v=20261210-practice-navigation-r2"></script>
+  <dialog id="practiceOverviewDialog" class="practice-overview-dialog" aria-labelledby="practiceOverviewTitle">
+    <header>
+      <h2 id="practiceOverviewTitle">实践任务总览</h2>
+      <form method="dialog">
+        <button type="submit" class="practice-overview-close" aria-label="关闭实践任务总览" autofocus>×</button>
+      </form>
+    </header>
+    <div class="practice-guide-list"></div>
+  </dialog>
   <dialog id="photoViewer" class="photo-viewer" aria-label="照片预览">
     <div class="photo-viewer-toolbar">
       <button type="button" data-photo-viewer-out aria-label="缩小">−</button>

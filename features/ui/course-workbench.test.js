@@ -198,7 +198,7 @@ test("geoprocessing workbench scripts request their verified cache-busting relea
     "geoprocessing-panel.js",
     "course-workbench.js"
   ]) {
-    const expectedVersion = script === "course-workbench.js" ? "20261210-practice-navigation" : script === "geoprocessing-context.js" ? "20261105-processing-repair" : script === "geoprocessing-panel.js" ? "20261105-processing-repair2" : version;
+    const expectedVersion = script === "course-workbench.js" ? "20261210-practice-dialog" : script === "geoprocessing-context.js" ? "20261105-processing-repair" : script === "geoprocessing-panel.js" ? "20261105-processing-repair2" : version;
     assert.match(html, new RegExp(`${script.replace(".", "\\.")}\\?v=${expectedVersion}`));
   }
 });

@@ -6366,10 +6366,11 @@ body.map-view-active .course-task-sidebar {
   min-height: 52px;
   flex: 0 0 auto;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   justify-items: center;
   align-content: center;
   gap: 4px;
-  padding: 4px 0;
+  padding: 4px 2px;
   border: 1px solid transparent;
   border-radius: 10px;
   background: transparent;
@@ -6394,7 +6395,10 @@ body.map-view-active .course-task-sidebar {
   place-items: center;
   border-radius: 50%;
   background: #e9efeb;
-  font: 700 11px/1 system-ui, sans-serif;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 650;
+  line-height: 1;
 }
 
 .course-task-rail-item.is-active .course-task-rail-number {
@@ -6403,9 +6407,14 @@ body.map-view-active .course-task-sidebar {
 }
 
 .course-task-rail-label {
+  max-width: 100%;
+  min-width: 0;
   font-size: 11px;
-  font-weight: 700;
-  white-space: nowrap;
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .course-task-rail-complete {
@@ -7136,40 +7145,162 @@ body.map-view-active .workspace-context-bar {
   text-decoration: underline;
 }
 
-.practice-current-space {
-  margin: 4px 0 0;
-  font-size: 18px;
+.practice-overview-trigger {
+  min-height: 34px;
+  border-color: #d8e5db;
+  background: #f4f8f4;
+}
+
+.practice-task-shell {
+  font: 400 13px/1.6 "Microsoft YaHei", "PingFang SC", sans-serif;
+  color: #294537;
+}
+
+.practice-task-shell .course-task-drawer-header {
+  padding-bottom: 10px;
+}
+
+.practice-task-shell .course-eyebrow {
+  color: #536d5d;
+  font-weight: 600;
+  letter-spacing: normal;
+}
+
+.practice-current-space,
+.practice-task-shell .course-task-drawer-body > h3 {
+  margin: 2px 0 0;
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.45;
+}
+
+.practice-task-shell .course-task-drawer-body {
+  flex: none;
+  padding-top: 10px;
+}
+
+.practice-task-description {
+  margin: 4px 0 10px;
+  color: #536d5d;
+}
+
+.practice-task-shell .course-context-sections {
+  gap: 0;
+}
+
+.practice-task-shell .course-context-section {
+  padding: 8px 0;
+  border: 0;
+  border-top: 1px solid #dce7df;
+  border-radius: 0;
+  background: transparent;
+}
+
+.practice-task-shell .course-task-drawer-actions {
+  display: grid;
+  gap: 6px;
+  padding-top: 8px;
+}
+
+.practice-overview-dialog {
+  width: min(440px, calc(100% - 28px));
+  max-height: calc(100% - 28px);
+  padding: 15px 16px;
+  border: 1px solid #d7e4da;
+  border-radius: 12px;
+  background: #fcfdfb;
+  color: #193e2a;
+  box-shadow: 0 12px 36px #102b2140;
+  font: 400 13px/1.5 "Microsoft YaHei", "PingFang SC", sans-serif;
+}
+
+.practice-overview-dialog::backdrop {
+  background: #16332754;
+}
+
+.practice-overview-dialog > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.practice-overview-dialog h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.practice-overview-close {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid #dce7df;
+  border-radius: 7px;
+  background: #fff;
+  color: #365747;
+  font: inherit;
+  font-size: 17px;
+  cursor: pointer;
 }
 
 .practice-guide-list {
   display: grid;
-  gap: 8px;
+  border-block: 1px solid #dce7df;
 }
 
 .practice-guide-task {
   display: grid;
-  gap: 4px;
-  text-align: left;
-  padding: 10px 12px;
-  border: 1px solid #cfe2d5;
-  border-radius: 8px;
-  background: #fff;
-  color: #193e2a;
-  cursor: pointer;
+  grid-template-columns: 23px minmax(0, 1fr) auto;
+  gap: 9px;
+  align-items: center;
+  min-height: 48px;
+  padding: 5px 7px;
+  border: 0;
+  background: transparent;
+  color: inherit;
   font: inherit;
-  font-weight: 650;
+  text-align: left;
+  cursor: pointer;
+}
+
+.practice-guide-task + .practice-guide-task {
+  border-top: 1px solid #e3ebe4;
 }
 
 .practice-guide-task:hover,
-.course-task-rail-item[aria-current="page"] {
-  background: #def5e7;
+.practice-overview-close:hover {
+  background: #eaf4ec;
 }
 
-.practice-guide-task small,
-.practice-task-description {
-  color: #475b50;
-  font-size: 12px;
-  line-height: 1.6;
+.practice-guide-number {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: #e7f0e9;
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.practice-guide-copy strong,
+.practice-guide-copy small {
+  display: block;
+}
+
+.practice-guide-copy strong {
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.practice-guide-copy small,
+.practice-guide-arrow {
+  color: #536d5d;
+  font-size: 11px;
 }
 
 .workspace-space-select {
