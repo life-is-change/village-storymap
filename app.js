@@ -7233,6 +7233,10 @@ function updateWorkspaceContextBar(context = activeCourseTaskContext) {
   if (workspaceVillageLabel) {
     workspaceVillageLabel.textContent = activeVillageContext?.village?.name || course?.villageName || "米埗村";
   }
+  const courseContextTitle = document.getElementById("courseContextTitle");
+  if (courseContextTitle) {
+    courseContextTitle.textContent = `${activeVillageContext?.village?.name || course?.villageName || "村庄"}规划实践`;
+  }
   if (workspaceStageLabel) {
     const groupName = courseWorkbench?.getContext?.()?.group?.name;
     workspaceStageLabel.textContent = groupName || "加入小组";

@@ -7311,8 +7311,7 @@ body.map-view-active .workspace-context-bar {
 }
 
 .main-layout.mode-map.course-task-expanded:not(.mode-map-left-collapsed).mode-map-right-collapsed .workspace-context-bar {
-  --workspace-identity-display: none;
-  --workspace-grid-columns: auto minmax(88px, 120px) minmax(112px, 1fr) auto auto minmax(68px, auto);
+  --workspace-grid-columns: auto minmax(60px, 72px) minmax(88px, 120px) minmax(112px, 1fr) auto auto minmax(68px, auto);
   --workspace-action-label-display: inline-flex;
 }
 
@@ -7323,8 +7322,7 @@ body.map-view-active .workspace-context-bar {
 }
 
 .main-layout.mode-map.course-task-expanded:not(.mode-map-left-collapsed):not(.mode-map-right-collapsed) .workspace-context-bar {
-  --workspace-identity-display: none;
-  --workspace-grid-columns: auto minmax(88px, 112px) minmax(108px, 1fr) auto auto minmax(68px, auto);
+  --workspace-grid-columns: auto minmax(60px, 72px) minmax(88px, 112px) minmax(108px, 1fr) auto auto minmax(68px, auto);
   --workspace-action-label-display: none;
 }
 
@@ -7339,7 +7337,7 @@ body.map-view-active .workspace-context-bar {
 }
 
 .main-layout.mode-map.course-task-expanded:not(.mode-map-left-collapsed) .workspace-context-bar.is-managed-village {
-  --workspace-grid-columns: auto minmax(88px, 112px) minmax(108px, 1fr) auto minmax(68px, auto);
+  --workspace-grid-columns: auto minmax(60px, 72px) minmax(88px, 112px) minmax(108px, 1fr) auto minmax(68px, auto);
 }
 
 .project-settings-drawer {
@@ -7542,6 +7540,11 @@ body.map-view-active .workspace-context-bar {
   }
 
   .workspace-context-identity {
+    width: 60px;
+    min-width: 60px;
+  }
+
+  .workspace-context-identity > span {
     display: none;
   }
 
@@ -7600,7 +7603,6 @@ body.map-view-active .workspace-context-bar {
     grid-template-columns: auto minmax(100px, 1fr) auto auto auto;
   }
 
-  .workspace-context-identity,
   .workspace-space-select,
   .workspace-space-actions,
   .workspace-action-btn {

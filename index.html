@@ -9,7 +9,7 @@
   <!-- 主入口说明：根目录 index.html 是整合平台外壳，homepage/dist 只是被嵌入的首页子页面 -->
 
   <!-- 本地样式和地图/后端 SDK：style.css?v=20261104-interviews 控制平台整体布局，OpenLayers 用于 2D 地图，Supabase 用于登录和数据存储 -->
-  <link rel="stylesheet" href="style.css?v=20261210-practice-navigation" />
+  <link rel="stylesheet" href="style.css?v=20261210-practice-navigation-r2" />
   <link rel="stylesheet" href="3D_scenes_edit/style.css?v=20261105-curated" />
   <link rel="stylesheet" href="assets/vendor/openlayers-10.8.0/ol.css" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -71,7 +71,7 @@
           <div class="course-context-panel-header">
             <div>
               <span>当前课程</span>
-              <h2>米埗村规划实践</h2>
+              <h2 id="courseContextTitle">村庄规划实践</h2>
             </div>
           </div>
           <div id="courseWorkbenchContent" class="course-workbench-content"></div>
@@ -442,7 +442,7 @@
   <script defer src="features/object-collaboration/object-interviews.js?v=20261104-interviews"></script>
   <script defer src="features/data/village-basemap-tiles.js?v=20261125-v2"></script>
   <script defer src="features/ui/photo-viewer.js?v=20261205-photo-preview"></script>
-  <script defer src="app.js?v=20261210-practice-navigation"></script>
+  <script defer src="app.js?v=20261210-practice-navigation-r2"></script>
   <dialog id="photoViewer" class="photo-viewer" aria-label="照片预览">
     <div class="photo-viewer-toolbar">
       <button type="button" data-photo-viewer-out aria-label="缩小">−</button>
