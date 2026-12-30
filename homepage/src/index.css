@@ -215,23 +215,6 @@
   white-space: nowrap;
 }
 
-.home-brand-icon {
-  display: grid;
-  flex: 0 0 38px;
-  width: 38px;
-  height: 38px;
-  place-items: center;
-  border: 1px solid #e4ffea35;
-  border-radius: 11px;
-  color: #d2f3dc;
-  background: #acf1bd18;
-}
-
-.home-brand-icon svg {
-  width: 21px;
-  height: 21px;
-}
-
 .home-nav-list {
   display: flex;
   flex-wrap: wrap;
@@ -487,18 +470,6 @@
   .home-brand,
   .home-account {
     gap: 5px;
-  }
-
-  .home-brand-icon {
-    flex-basis: 28px;
-    width: 28px;
-    height: 28px;
-    border-radius: 7px;
-  }
-
-  .home-brand-icon svg {
-    width: 16px;
-    height: 16px;
   }
 
   .home-account-button {

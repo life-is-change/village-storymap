@@ -15,7 +15,6 @@ import {
   User,
   LogOut,
   X,
-  Trees,
   MessageSquareText,
   ShieldCheck
 } from 'lucide-react';
@@ -760,7 +759,6 @@ function App() {
       <header className="home-header">
         <div className="home-nav-shell">
           <a className="home-brand" href="#home" aria-label="村庄规划互动平台首页">
-            <span className="home-brand-icon"><Trees aria-hidden="true" /></span>
             <span>村庄规划互动平台</span>
           </a>
 
