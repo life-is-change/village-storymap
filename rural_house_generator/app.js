@@ -546,7 +546,9 @@ async function performFacadePhotoSubmission(photo) {
     spaceId: state.facadeContext.spaceId,
     objectCode: state.targetCode,
     photoId: Number(photo.id),
-    ...(state.generationMethod === 'components' ? componentSubmissionOptions() : {})
+    ...(state.generationMethod === 'components'
+      ? componentSubmissionOptions()
+      : { generationMethod: 'texture', modelPurpose: state.modelPurpose || 'existing' })
     });
   } catch (error) {
     if (!String(error?.message || '').includes('TOO_MANY_ACTIVE_FACADE_RUNS')) throw error;

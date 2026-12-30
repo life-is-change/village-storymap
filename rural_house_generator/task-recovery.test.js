@@ -28,6 +28,15 @@ test('rapid photo submissions share one request while the database reply is pend
   assert.equal(calls.submitted, 1);
   assert.equal(calls.attached.length, 1);
 });
+
+test('texture generation submits the selected design purpose instead of defaulting to existing', async () => {
+  let submitted;
+  const { submit, sandbox } = setupSubmit({ submit: async input => { submitted = input; return 'new-run'; } });
+  Object.assign(sandbox.state, { generationMethod: 'texture', modelPurpose: 'design' });
+  await submit({ id: 36 });
+  assert.equal(submitted.generationMethod, 'texture');
+  assert.equal(submitted.modelPurpose, 'design');
+});
 test('an unfinished task on this building is restored instead of submitting another photo', async () => {
   const old = { id: 'old-run', status: 'awaiting_crop', photo_id: 36 };
   const { submit, calls } = setupSubmit({ findActiveRun: async () => old });
