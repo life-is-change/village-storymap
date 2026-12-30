@@ -198,6 +198,8 @@ test("3D upload persists and returns the authenticated display name", async () =
   const upload = new Function(
     "supabaseClient",
     "getActiveVillage3DContext",
+    "getLinked2DSpaceFor3D",
+    "getActualLinkedSpaceIdFor3D",
     "normalizeCode",
     "OBJECT_PHOTOS_TABLE",
     `${functionSource}; return uploadHouseGeneratorPhoto;`,
@@ -207,6 +209,8 @@ test("3D upload persists and returns the authenticated display name", async () =
       teachingProjectId: "11111111-1111-4111-8111-111111111111",
       villageId: "22222222-2222-4222-8222-222222222222",
     }),
+    () => ({ spaceType: "practice_shared" }),
+    () => "current",
     (value) => String(value || "").trim(),
     "object_photos",
   );
@@ -218,6 +222,63 @@ test("3D upload persists and returns the authenticated display name", async () =
   assert.equal(insertedPayload.uploaded_by, "管理员");
   assert.equal(insertedPayload.survey_layer_key, "building");
   assert.equal(result.uploadedBy, "管理员");
+});
+
+test("3D photo uploads explain unreviewed formal shared buildings before sending file bytes", async () => {
+  const source = fs.readFileSync(path.join(root, "app-3d.js"), "utf8");
+  const start = source.indexOf("async function uploadHouseGeneratorPhoto(");
+  const end = source.indexOf("\n  async function handleHouseGeneratorPhotoUploadRequest", start);
+  const context = { teachingProjectId: "project", villageId: "village" };
+  const reviewModel = require("../survey/survey-review-model.js");
+  const reviewClient = require("../survey/survey-review-client.js");
+  const calls = [];
+  let spaceType = "formal_shared", actualSpaceId = "space", row = null, readError = null;
+  const window = {
+    SurveyReviewClientModule: reviewClient,
+    SurveyReviewModelModule: reviewModel,
+    VillageBusinessServices: {
+      survey: { async execute(action, input) {
+        calls.push([action, input]);
+        if (readError) throw readError;
+        return row;
+      } },
+      files: { async uploadPhoto(target, file) {
+        calls.push(["upload", target, file]);
+        return { id: 1, photoUrl: "blob:photo" };
+      } }
+    }
+  };
+  const upload = new Function("window", "supabaseClient", "getActiveVillage3DContext", "getLinked2DSpaceFor3D", "getActualLinkedSpaceIdFor3D",
+    `${source.slice(start, end)}; return uploadHouseGeneratorPhoto;`)(window, null, () => context, () => ({ spaceType }), () => actualSpaceId);
+  const file = new Blob(["photo"], { type: "image/jpeg" });
+  const target = { ...context, spaceId: "space", objectCode: "B-1", objectType: "building", surveyLayerKey: "building" };
+  const reviewRequest = ["survey.getReview", { ...context, spaceId: "space", layerKey: "building", objectCode: "B-1" }];
+
+  for (const unreviewed of [null, { geometry_status: "pending" }]) {
+    row = unreviewed; calls.length = 0;
+    await assert.rejects(upload(file, "B-1", "space"), /二维矢量校核/);
+    assert.deepEqual(calls, [reviewRequest]);
+  }
+  row = { geometry_status: "deleted", is_deleted: true }; calls.length = 0;
+  await assert.rejects(upload(file, "B-1", "space"), /已删除/);
+  assert.deepEqual(calls, [reviewRequest]);
+  for (const geometry_status of ["confirmed_unchanged", "modified", "added"]) {
+    row = { geometry_status }; calls.length = 0;
+    assert.equal((await upload(file, "B-1", "space")).id, "1");
+    assert.deepEqual(calls, [reviewRequest, ["upload", target, file]]);
+  }
+  readError = Error("FORBIDDEN"); calls.length = 0;
+  await assert.rejects(upload(file, "B-1", "space"), /FORBIDDEN/);
+  assert.deepEqual(calls, [reviewRequest]);
+  readError = null;
+  for (const type of ["practice_shared", "course_personal", "group_plan"]) {
+    spaceType = type; calls.length = 0;
+    await upload(file, "B-1", "space");
+    assert.deepEqual(calls, [["upload", target, file]]);
+  }
+  actualSpaceId = "other-space"; calls.length = 0;
+  await assert.rejects(upload(file, "B-1", "space"), /切换空间/);
+  assert.deepEqual(calls, []);
 });
 
 test("2D photo cards show facade usage without treating it as a deletion lock", () => {

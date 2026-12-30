@@ -3708,9 +3708,37 @@ const ENABLE_SUPABASE_SYNC = (() => {
   }
 
   async function uploadHouseGeneratorPhoto(file, sourceCode, spaceId) {
+    const { teachingProjectId, villageId } = getActiveVillage3DContext();
+    const assertActiveTarget = () => {
+      const current = getActiveVillage3DContext();
+      if (spaceId !== getActualLinkedSpaceIdFor3D()
+          || current.teachingProjectId !== teachingProjectId || current.villageId !== villageId) {
+        throw new Error("主平台已切换空间，请返回原空间或重新打开建筑生成器后上传照片。");
+      }
+    };
+    assertActiveTarget();
+    const space = getLinked2DSpaceFor3D();
+    const spaceType = space.spaceType || space.type || space.space_type;
+    // Check the same formal shared survey gate before opening an upload session.
+    if (spaceType === "formal_shared") {
+      const reviewClient = window.SurveyReviewClientModule.createSurveyReviewClient({
+        supabaseClient,
+        services: window.VillageBusinessServices,
+        getContext: () => ({ teachingProjectId, villageId, spaceId, spaceType })
+      });
+      const review = await reviewClient.getReview("building", sourceCode);
+      assertActiveTarget();
+      const model = window.SurveyReviewModelModule;
+      const normalized = model.normalizeReviewRow(review);
+      if (normalized.isDeleted || normalized.geometryStatus === "deleted") {
+        throw new Error("该建筑已删除，请返回二维地图核对建筑状态，再选择有效建筑。");
+      }
+      if (!model.canUseDownstreamActions(review)) {
+        throw new Error("该建筑尚未完成二维矢量校核。请返回二维地图，确认建筑矢量无误或修改并保存后，再上传照片。");
+      }
+    }
     if(window.VillageBusinessServices?.files){
-      const c=getActiveVillage3DContext();
-      const result=await window.VillageBusinessServices.files.uploadPhoto({teachingProjectId:c.teachingProjectId,villageId:c.villageId,spaceId,objectCode:sourceCode,objectType:'building',surveyLayerKey:'building'},file);
+      const result=await window.VillageBusinessServices.files.uploadPhoto({teachingProjectId,villageId,spaceId,objectCode:sourceCode,objectType:'building',surveyLayerKey:'building'},file);
       return {...result,id:String(result.id),url:result.photoUrl};
     }
     if (!supabaseClient) throw new Error("当前未配置 Supabase。");
